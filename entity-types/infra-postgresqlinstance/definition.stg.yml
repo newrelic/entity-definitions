@@ -28,6 +28,8 @@ synthesis:
           entityTagName: instrumentation.name
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     # opentelemetry logs (db.server.top_query / db.server.query_sample);
     # db.system.name is always present on these log events when enabled.
@@ -124,6 +126,8 @@ synthesis:
           entityTagNames: [server.address, endpoint]
         server.port:
           entityTagName: server.port
+        host.name:
+          entityTagName: host.name
 
     # opentelemetry logs (db.server.top_query / db.server.query_sample). Same
     # server.address:server.port identity/name as the metric rule above, for consistency.
@@ -163,6 +167,8 @@ synthesis:
           entityTagNames: [server.address, endpoint]
         server.port:
           entityTagName: server.port
+        host.name:
+          entityTagName: host.name
 
     # nrsp-pipelines db-event-namespace processor stamps db.server.* log events with a
     # curated eventType (DbServerTopQuery, DbServerQuerySample, DbServerQueryPlan,
@@ -189,6 +195,39 @@ synthesis:
           present: true
         - attribute: server.port
           present: true
+      tags:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+        server.address:
+          entityTagNames: [server.address, endpoint]
+        server.port:
+          entityTagName: server.port
+        host.name:
+          entityTagName: host.name
+
+    # Curated custom events from sql_query receiver (custom NRDB event types via
+    # newrelic.event.type): "Postgresql" is a reserved eventType prefix for this purpose —
+    # unlike the shared "DbServer" prefix, it's already Postgres-specific, so no
+    # db.system.name condition is needed to disambiguate from other DB engines.
+    - ruleName: infra_postgresqlinstance_curated_events_sqlqueryreceiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          prefix: Postgresql
+        - attribute: instrumentation.provider
+          value: opentelemetry
       tags:
         otel.library.name:
           entityTagName: instrumentation.name

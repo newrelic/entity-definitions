@@ -1,13 +1,14 @@
 relationships:
-  # This rule relates a Pod to a PersistentVolumeClaim by joining K8sVolumeSample (for podName, pvcName, etc.)
-  # with K8sPersistentVolumeClaimSample (for PVC entity construction). The synthesis engine must support
-  # cross-sample field extraction by matching on pvcName, namespaceName, and clusterName.
+  # NR-agent (nri-kubernetes) path. K8sVolumeSample carries podName + pvcName, but its entityGuid is the
+  # volume's own guid -- NOT the PVC's -- so the PVC is resolved by a candidate lookup on
+  # (clusterName, namespaceName, pvcName). (The previous extractGuid(entityGuid) grabbed the volume guid,
+  # so the relationship never synthesized.)
   - name: K8sPodConsumesPersistentVolumeClaim
     version: "1"
     origins:
       - Kubernetes Integration
     conditions:
-      - attribute: event_type
+      - attribute: eventType
         anyOf: [ "K8sVolumeSample" ]
       - attribute: clusterName
         present: true
@@ -23,11 +24,15 @@ relationships:
       source:
         buildGuid:
           account:
-            lookup: true
+            # Pinned to the datapoint account: a lookup searches the whole trusted account and is discarded
+            # when the Pod GUID exists in 2+ accounts (mirrored telemetry). The target is a lookupGuid.
+            attribute: accountId
           domain:
             value: INFRA
           type:
             value: KUBERNETES_POD
+            # nri-kubernetes Pods have legacy INFRA|NA|... guids (overrideGuidType), so build with NA.
+            valueInGuid: NA
           identifier:
             fragments:
               - value: "k8s:"
@@ -38,8 +43,52 @@ relationships:
               - attribute: podName
             hashAlgorithm: FARM_HASH
       target:
+        lookupGuid:
+          candidateCategory: KUBERNETES_PERSISTENTVOLUMECLAIM
+          fields:
+            - field: k8s.cluster.name
+              attribute: clusterName
+            - field: k8s.namespace.name
+              attribute: namespaceName
+            - field: k8s.pvc.name
+              attribute: pvcName
+  - name: otelKsmK8sPodConsumesPersistentVolumeClaim
+    # kube-state-metrics kube_pod_spec_volumes_persistentvolumeclaims_info: one
+    # row per pod per PVC volume. It is pod-centric, so its entity.guid is the
+    # Pod and the PVC GUID is built from the cluster/namespace/pvc identifier.
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: metricName
+        anyOf: [ "kube_pod_spec_volumes_persistentvolumeclaims_info" ]
+      - attribute: k8s.pvc.name
+        present: true
+      - attribute: k8s.namespace.name
+        present: true
+      - attribute: k8s.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
         extractGuid:
-          attribute: entityGuid
+          attribute: entity.guid
           entityType:
+            value: KUBERNETES_POD
+      target:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: INFRA
+          type:
             value: KUBERNETES_PERSISTENTVOLUMECLAIM
-            # for OTel we would need kube_pod_spec_volumes_persistentvolumeclaims_info to get Pod and PVC attributes
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: k8s.namespace.name
+              - value: ":"
+              - attribute: k8s.pvc.name
+            hashAlgorithm: FARM_HASH
