@@ -1,0 +1,51 @@
+domain: INFRA
+type: OCINLB
+goldenTags:
+- oci.compartmentId
+- oci.displayName
+- oci.lifecycleState
+- oci.region
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.nlb.displayName:
+      entityTagNames: [oci.nlb.displayName, oci.displayName]
+      multiValue: false
+    oci.nlb.lifecycleState:
+      entityTagNames: [oci.nlb.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.nlb.isPrivate:
+      multiValue: false
+    oci.nlb.nlbIpVersion:
+      multiValue: false
+  rules:
+  - ruleName: infra_ocinlb_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.resourceName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.networkloadbalancer"
+    - attribute: oci.namespace
+      value: "oci_nlb"
+
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"

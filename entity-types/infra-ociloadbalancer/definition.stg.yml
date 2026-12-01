@@ -1,0 +1,70 @@
+domain: INFRA
+type: OCILOADBALANCER
+goldenTags:
+- oci.compartmentId
+- oci.region
+- oci.availabilityDomain
+- oci.displayName
+- oci.lifecycleState
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.lbaas.displayName:
+      entityTagNames: [oci.lbaas.displayName, oci.displayName]
+      multiValue: false
+    oci.lbaas.lifecycleState:
+      entityTagNames: [oci.lbaas.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.lbaas.shapeName:
+      multiValue: false
+    oci.lbaas.ipAddresses:
+      multiValue: false
+  rules:
+  - ruleName: infra_ociloadbalancer_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.lbName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.loadbalancer"
+    - attribute: oci.namespace
+      value: "oci_lbaas"
+  # Synthesis out of logs. Ref: https://docs.oracle.com/en-us/iaas/Content/Logging/Reference/details_for_load_balancer_logs.htm
+  - ruleName: infra_ociloadbalancer_oracle_resourceid
+    identifier: oracle.resourceid
+    name: source
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+      - attribute: eventType
+        prefix: Log
+      - attribute: oracle.resourceid
+        prefix: ocid1.loadbalancer.
+      - attribute: type
+        prefix: com.oraclecloud.loadbalancer.
+
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"

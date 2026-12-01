@@ -13,6 +13,18 @@ synthesis:
     newrelic.cloudIntegrations.providerAccountName:
       entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
       multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.goldengate.displayName:
+      entityTagNames: [oci.goldengate.displayName, oci.displayName]
+      multiValue: false
+    oci.goldengate.lifecycleState:
+      entityTagNames: [oci.goldengate.lifecycleState, oci.lifecycleState]
+      multiValue: false
   rules:
   - ruleName: infra_ocigoldengate_oci_resourceId
     identifier: oci.deploymentId
@@ -20,6 +32,10 @@ synthesis:
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
     conditions:
     - attribute: oci.deploymentId
       prefix: "ocid1.goldengatedeployment"
@@ -31,6 +47,10 @@ synthesis:
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
     conditions:
     - attribute: eventType
       prefix: Log

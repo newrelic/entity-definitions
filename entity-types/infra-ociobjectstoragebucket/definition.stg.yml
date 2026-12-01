@@ -1,0 +1,68 @@
+domain: INFRA
+type: OCIOBJECTSTORAGEBUCKET
+goldenTags:
+- oci.compartmentId
+- oci.region
+- oci.availabilityDomain
+- oci.name
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.objectstorage.name:
+      entityTagNames: [oci.objectstorage.name, oci.name]
+      multiValue: false
+    oci.objectstorage.createdBy:
+      multiValue: false
+    oci.objectstorage.timeCreated:
+      multiValue: false
+    oci.objectstorage.etag:
+      multiValue: false
+  rules:
+  - ruleName: infra_ociobjectstoragebucket_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.resourceDisplayName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.bucket"
+    - attribute: oci.namespace
+      value: "oci_objectstorage"
+  # Synthesis out of logs. Ref: https://docs.oracle.com/en-us/iaas/Content/Logging/Reference/details_for_object_storage.htm
+  - ruleName: infra_ociobjectstoragebucket_data_bucketId
+    identifier: data.bucketId
+    name: data.bucketName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+      - attribute: eventType
+        prefix: Log
+      - attribute: data.bucketId
+        prefix: ocid1.bucket.
+      - attribute: type
+        prefix: com.oraclecloud.objectstorage.
+
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"

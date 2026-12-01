@@ -1,0 +1,69 @@
+domain: INFRA
+type: OCIFASTCONNECT
+goldenTags:
+- oci.availabilityDomain
+- oci.compartmentId
+- oci.region
+- oci.lifecycleState
+- oci.displayName
+- oci.bandwidthShapeName
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.fastconnect.displayName:
+      entityTagNames: [oci.fastconnect.displayName, oci.displayName]
+      multiValue: false
+    oci.fastconnect.lifecycleState:
+      entityTagNames: [oci.fastconnect.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.fastconnect.bandwidthShapeName:
+      entityTagNames: [oci.fastconnect.bandwidthShapeName, oci.bandwidthShapeName]
+      multiValue: false
+    oci.fastconnect.region:
+      entityTagNames: [oci.fastconnect.region, oci.region]
+      multiValue: false
+  rules:
+  - ruleName: infra_ocifastconnect_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.resourceName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.virtualcircuit"
+    - attribute: oci.namespace
+      value: "oci_fastconnect"
+  - ruleName: infra_ocifastconnect_oci_resourceId_2
+    identifier: oci.resourceId
+    name: oci.resourceName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.crossconnectgroup"
+    - attribute: oci.namespace
+      value: "oci_fastconnect"
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"

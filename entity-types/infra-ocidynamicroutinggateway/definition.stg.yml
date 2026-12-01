@@ -13,6 +13,18 @@ synthesis:
     newrelic.cloudIntegrations.providerAccountName:
       entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
       multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.dynamic.routing.gateway.displayName:
+      entityTagNames: [oci.dynamic.routing.gateway.displayName, oci.displayName]
+      multiValue: false
+    oci.dynamic.routing.gateway.lifecycleState:
+      entityTagNames: [oci.dynamic.routing.gateway.lifecycleState, oci.lifecycleState]
+      multiValue: false
   rules:
   # DRG metrics are emitted per DRG attachment: dimension resourceId is the DRG
   # attachment OCID (ocid1.drgattachment), while drgOcid is the DRG itself
@@ -24,6 +36,10 @@ synthesis:
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
     conditions:
     - attribute: oci.drgOcid
       prefix: "ocid1.drg"

@@ -1,0 +1,75 @@
+domain: INFRA
+type: OCIHEALTHCHECK
+goldenTags:
+- oci.availabilityDomain
+- oci.compartmentId
+- oci.region
+- oci.lifecycleState
+- oci.homeRegion
+- oci.displayName
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.healthchecks.displayName:
+      entityTagNames: [oci.healthchecks.displayName, oci.displayName]
+      multiValue: false
+    oci.healthchecks.protocol:
+      multiValue: false
+    oci.healthchecks.method:
+      multiValue: false
+    oci.healthchecks.path:
+      multiValue: false
+    oci.healthchecks.port:
+      multiValue: false
+    oci.healthchecks.timeoutInSeconds:
+      multiValue: false
+    oci.healthchecks.intervalInSeconds:
+      multiValue: false
+    oci.healthchecks.isEnabled:
+      multiValue: false
+  rules:
+  - ruleName: infra_ocihealthcheck_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.resourceDisplayName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.httpmonitor"
+    - attribute: oci.namespace
+      value: "oci_healthchecks"
+  - ruleName: infra_ocihealthcheck_oci_resourceId_2
+    identifier: oci.resourceId
+    name: oci.resourceDisplayName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.pingmonitor"
+    - attribute: oci.namespace
+      value: "oci_healthchecks"
+
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"

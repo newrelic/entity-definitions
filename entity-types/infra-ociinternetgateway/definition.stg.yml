@@ -1,0 +1,57 @@
+domain: INFRA
+type: OCIINTERNETGATEWAY
+goldenTags:
+- oci.compartmentId
+- oci.region
+- oci.displayName
+- oci.lifecycleState
+- oci.vcnId
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.internet.gateway.displayName:
+      entityTagNames: [oci.internet.gateway.displayName, oci.displayName]
+      multiValue: false
+    oci.internet.gateway.lifecycleState:
+      entityTagNames: [oci.internet.gateway.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.internet.gateway.vcnId:
+      entityTagNames: [oci.internet.gateway.vcnId, oci.vcnId]
+      multiValue: false
+    oci.internet.gateway.isEnabled:
+      multiValue: false
+    oci.internet.gateway.routeTableId:
+      multiValue: false
+    oci.internet.gateway.timeCreated:
+      multiValue: false
+  rules:
+  - ruleName: infra_ociinternetgateway_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.resourceName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.internetgateway"
+    - attribute: oci.namespace
+      value: "oci_internet_gateway"
+
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"

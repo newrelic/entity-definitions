@@ -13,6 +13,20 @@ synthesis:
     newrelic.cloudIntegrations.providerAccountName:
       entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
       multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.region:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.mediastreams.displayName:
+      entityTagNames: [oci.mediastreams.displayName, oci.displayName]
+      multiValue: false
+    oci.mediastreams.lifecycleState:
+      entityTagNames: [oci.mediastreams.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.mediastreams.domainName:
+      multiValue: false
   rules:
   - ruleName: infra_ocimediastreams_oci_resourceId
     identifier: oci.resourceId
@@ -20,6 +34,10 @@ synthesis:
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
     conditions:
     - attribute: oci.resourceId
       prefix: "ocid1.mediastreamsdistributionchannel"
