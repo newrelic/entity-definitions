@@ -1,0 +1,43 @@
+domain: EXT
+type: AGENT_SUBSTRATE_WORKER_POOL
+goldenTags:
+  - k8s.clusterName
+  - ate.workerpool.namespace
+  - ate.workerpool.name
+synthesis:
+  rules:
+    # otel
+    - ruleName: ext_agent_substrate_worker_pool_composite
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - k8s.cluster.name
+          - ate.workerpool.namespace
+          - ate.workerpool.name
+      encodeIdentifierInGUID: true
+      name: ate.workerpool.name
+      conditions:
+        - attribute: metricName
+          prefix: ate.
+  tags:
+    k8s.cluster.name:
+      entityTagName: k8s.clusterName
+      ttl: P1D
+    ate.workerpool.namespace:
+      entityTagName: ate.workerpool.namespace
+      ttl: P1D
+    ate.workerpool.name:
+      entityTagName: ate.workerpool.name
+      ttl: P1D
+
+dashboardTemplates:
+  opentelemetry:
+    template: dashboard.stg.json
+
+configuration:
+  entityExpirationTime: EIGHT_DAYS
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "no owner"
