@@ -1,0 +1,42 @@
+# Agent metric: MessageBroker/IBMMQ/QueueManager/{qmid}/Produce|Consume/Queue/{queue}.
+# Agents never send a qmid or queue name that contains "/", so the qmid is always metricName__4.
+relationships:
+  - name: apmProducesIbmmqManager
+    version: "1"
+    origins:
+      - APM Metrics
+    conditions:
+      - attribute: metricName
+        regex: "^MessageBroker/IBMMQ/QueueManager/[^/]+/Produce/Queue/[^/]+$"
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: IBMMQ_MANAGER_QMID
+          fields:
+            - field: queueManagerId
+              attribute: metricName__4
+
+  - name: apmConsumesIbmmqManager
+    version: "1"
+    origins:
+      - APM Metrics
+    conditions:
+      - attribute: metricName
+        regex: "^MessageBroker/IBMMQ/QueueManager/[^/]+/Consume/Queue/[^/]+$"
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: IBMMQ_MANAGER_QMID
+          fields:
+            - field: queueManagerId
+              attribute: metricName__4
