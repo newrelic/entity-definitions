@@ -1,0 +1,126 @@
+domain: EXT
+type: BROWSER_APP
+goldenTags:
+  - language
+  - service.version
+  - deployment.environment
+synthesis:
+  rules:
+  # Telemetry from the OpenTelemetry Browser SIG SDK (open-telemetry/opentelemetry-browser).
+  # Matches on the instrumentation scope name only, so plain default OTel telemetry works with no
+  # gateway/collector changes. Developed and verified on 2026-11-26 against @opentelemetry/browser-sdk
+  # 0.9.1, @opentelemetry/browser-instrumentation 0.12.1 and @opentelemetry/core 3.1.1 (all experimental).
+  # Re-check newer releases for breaking changes (scope names, attributes) before assuming they match.
+  # The classic opentelemetry-js web packages (spans only, no shared scope prefix) are matched by the
+  # per-scope rules below. ext-service is deliberately left untouched.
+  - ruleName: ext_browser_app_otel_browser_sdk
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: otel.library.name
+      prefix: "@opentelemetry/browser-instrumentation/"
+    - attribute: service.name
+      present: true
+    tags:
+      # Both sources feed the same tag: the SDK always sends telemetry.sdk.name; the NR OTLP ingest adds
+      # instrumentation.provider, which covers pipelines that strip the SDK attribute.
+      telemetry.sdk.name:
+        entityTagName: instrumentation.provider
+      instrumentation.provider:
+      telemetry.sdk.language:
+        entityTagName: language
+      telemetry.sdk.version:
+      # Scope version = the @opentelemetry/browser-instrumentation release (0.12.1 when verified). Unlike
+      # telemetry.sdk.version (core 3.1.1), it identifies the browser package; core is shared with the
+      # classic web SDK and the Node instrumentations, and older browser-sdk releases ran on core 2.x.
+      otel.library.version:
+      service.version:
+      service.namespace:
+      deployment.environment:
+
+  # Classic opentelemetry-js web SDK, matched per instrumentation scope because conditions support no list
+  # or regex. Only scopes that are browser-only are used: a prefix such as @opentelemetry/instrumentation-
+  # would also match Node instrumentations (http, express, ...). instrumentation-fetch is left out until
+  # server-runtime use (Next.js, edge) is ruled out. Scope names observed on 2026-11-30 from sdk-trace-web 2.12.0
+  # (document-load 0.68.0, xml-http-request 0.223.2, user-interaction 0.57.0). Tags are the same as above; scope
+  # versions differ per scope, so otel.library.version holds one value per instrumentation. Not yet tested in staging.
+  - ruleName: ext_browser_app_otel_web_document_load
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: otel.library.name
+      value: "@opentelemetry/instrumentation-document-load"
+    - attribute: service.name
+      present: true
+    tags:
+      telemetry.sdk.name:
+        entityTagName: instrumentation.provider
+      instrumentation.provider:
+      telemetry.sdk.language:
+        entityTagName: language
+      telemetry.sdk.version:
+      otel.library.version:
+      service.version:
+      service.namespace:
+      deployment.environment:
+
+  - ruleName: ext_browser_app_otel_web_user_interaction
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: otel.library.name
+      value: "@opentelemetry/instrumentation-user-interaction"
+    - attribute: service.name
+      present: true
+    tags:
+      telemetry.sdk.name:
+        entityTagName: instrumentation.provider
+      instrumentation.provider:
+      telemetry.sdk.language:
+        entityTagName: language
+      telemetry.sdk.version:
+      otel.library.version:
+      service.version:
+      service.namespace:
+      deployment.environment:
+
+  - ruleName: ext_browser_app_otel_web_xml_http_request
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: otel.library.name
+      value: "@opentelemetry/instrumentation-xml-http-request"
+    - attribute: service.name
+      present: true
+    tags:
+      telemetry.sdk.name:
+        entityTagName: instrumentation.provider
+      instrumentation.provider:
+      telemetry.sdk.language:
+        entityTagName: language
+      telemetry.sdk.version:
+      otel.library.version:
+      service.version:
+      service.namespace:
+      deployment.environment:
+
+  # Pre-existing rule, unchanged.
+  - ruleName: ext_browser_app_name
+    identifier: browserApp.name
+    name: browserApp.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: browserApp.name
+configuration:
+  entityExpirationTime: EIGHT_DAYS
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "RUM Pipelines"
+  secondaryOwners:
+    - teamName: "Browser Agent"
