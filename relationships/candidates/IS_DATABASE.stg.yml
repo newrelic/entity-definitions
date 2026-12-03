@@ -1,0 +1,19 @@
+# IS (same-object) links for the entity-unification emitter: a cloud database looks up the database node(s) it is,
+# by endpoint hostname. Links existing entities only, never creates one. Kept apart from IS_CLOUDDATABASE so a lookup
+# never matches the entity's own side.
+category: IS_DATABASE
+lookups:
+  - entityTypes:
+      - INFRA-MYSQLNODE
+      - INFRA-POSTGRESQLINSTANCE
+      - INFRA-ORACLEDBINSTANCE
+      - INFRA-MSSQLINSTANCE
+    attributes:
+      matchingMode: ANY
+      predicates:
+        - attributeKeys: ["tags.server.address", "tags.endpoint"]
+          field: endpoint
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP

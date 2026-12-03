@@ -1,0 +1,20 @@
+# IS (same-object) links for the entity-unification emitter: a database node looks up the cloud database(s) it is,
+# by endpoint hostname. One endpoint is reported by every account whose integration covers it, hence RELATE_ALL.
+# Links existing entities only, never creates one. Kept apart from IS_DATABASE so a lookup never matches the
+# entity's own side.
+category: IS_CLOUDDATABASE
+lookups:
+  - entityTypes:
+      - INFRA-AWSRDSDBINSTANCE
+      - INFRA-AZUREMYSQLFLEXIBLESERVER
+      - INFRA-AZUREPOSTGRESQLFLEXIBLESERVER
+      - INFRA-AZURESQLMANAGEDINSTANCE
+    attributes:
+      matchingMode: ANY
+      predicates:
+        - attributeKeys: ["tags.aws.endpoint", "tags.aws.rds.endpoint", "tags.azure.endpoint"]
+          field: endpoint
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
