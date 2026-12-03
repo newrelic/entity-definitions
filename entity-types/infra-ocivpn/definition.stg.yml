@@ -47,7 +47,7 @@ synthesis:
   - ruleName: infra_ocivpn_oci_parentResourceId
     identifier: oci.parentResourceId
     # oci_vpn metrics carry oci.resourceName (the IPSec tunnel display name).
-    name: oci.resourceName
+    name: oci.vpn.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -60,11 +60,33 @@ synthesis:
       prefix: "ocid1.ipsecconnection"
     - attribute: oci.namespace
       value: "oci_vpn"
+    - attribute: oci.vpn.displayName
+      present: true
+  - ruleName: infra_ocivpn_oci_parentResourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.vpn.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.parentResourceId
+    # oci_vpn metrics carry oci.resourceName (the IPSec tunnel display name).
+    name: oci.parentResourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.parentResourceId
+      prefix: "ocid1.ipsecconnection"
+    - attribute: oci.namespace
+      value: "oci_vpn"
+    - attribute: oci.vpn.displayName
+      present: false
   # Inventory path: beyond-workers polling feeds `oci.resourceId` (connection OCID) +
   # `oci.resourceName`. Same OCID value as parentResourceId above => same entity GUID.
   - ruleName: infra_ocivpn_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.vpn.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -77,6 +99,27 @@ synthesis:
       prefix: "ocid1.ipsecconnection"
     - attribute: oci.namespace
       value: "oci_vpn"
+    - attribute: oci.vpn.displayName
+      present: true
+  - ruleName: infra_ocivpn_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.vpn.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.ipsecconnection"
+    - attribute: oci.namespace
+      value: "oci_vpn"
+    - attribute: oci.vpn.displayName
+      present: false
 ownership:
   primaryOwner:
     teamName: "Cloud Monitoring Platform"

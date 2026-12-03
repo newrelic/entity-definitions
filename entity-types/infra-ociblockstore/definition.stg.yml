@@ -49,7 +49,7 @@ synthesis:
   rules:
   - ruleName: infra_ociblockstore_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.blockstore.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -62,10 +62,31 @@ synthesis:
       prefix: "ocid1.volume"
     - attribute: oci.namespace
       value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: true
+  - ruleName: infra_ociblockstore_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.blockstore.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.volume"
+    - attribute: oci.namespace
+      value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: false
   # Boot volumes emit under oci_blockstore with an ocid1.bootvolume resourceId.
   - ruleName: infra_ociblockstore_oci_resourceId_bootvolume
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.blockstore.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -78,6 +99,27 @@ synthesis:
       prefix: "ocid1.bootvolume"
     - attribute: oci.namespace
       value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: true
+  - ruleName: infra_ociblockstore_oci_resourceId_bootvolume_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.blockstore.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.bootvolume"
+    - attribute: oci.namespace
+      value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: false
 
 ownership:
   primaryOwner:

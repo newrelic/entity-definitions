@@ -41,7 +41,7 @@ synthesis:
   rules:
   - ruleName: infra_ocifilestorage_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.filestorage.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -54,6 +54,27 @@ synthesis:
       prefix: "ocid1.filesystem"
     - attribute: oci.namespace
       value: "oci_filestorage"
+    - attribute: oci.filestorage.displayName
+      present: true
+  - ruleName: infra_ocifilestorage_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.filestorage.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.filesystem"
+    - attribute: oci.namespace
+      value: "oci_filestorage"
+    - attribute: oci.filestorage.displayName
+      present: false
 ownership:
   primaryOwner:
     teamName: "Cloud Monitoring Platform"

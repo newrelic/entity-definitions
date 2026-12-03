@@ -43,7 +43,7 @@ synthesis:
   rules:
   - ruleName: infra_ocinetworkfirewall_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.network.firewall.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -56,6 +56,27 @@ synthesis:
       prefix: "ocid1.networkfirewall"
     - attribute: oci.namespace
       value: "oci_network_firewall"
+    - attribute: oci.network.firewall.displayName
+      present: true
+  - ruleName: infra_ocinetworkfirewall_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.network.firewall.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.networkfirewall"
+    - attribute: oci.namespace
+      value: "oci_network_firewall"
+    - attribute: oci.network.firewall.displayName
+      present: false
   - ruleName: infra_ocinetworkfirewall_logs
     identifier: data.firewall-id
     name: logging.oci.displayName

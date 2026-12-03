@@ -39,7 +39,7 @@ synthesis:
   rules:
   - ruleName: infra_ocistreaming_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.streaming.name
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -52,6 +52,27 @@ synthesis:
       prefix: "ocid1.stream"
     - attribute: oci.namespace
       value: "oci_streaming"
+    - attribute: oci.streaming.name
+      present: true
+  - ruleName: infra_ocistreaming_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.streaming.name is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.stream"
+    - attribute: oci.namespace
+      value: "oci_streaming"
+    - attribute: oci.streaming.name
+      present: false
     # New rule for logs
   - ruleName: infra_ocistreaming_logs
     identifier: data.resourceId

@@ -41,7 +41,7 @@ synthesis:
   rules:
   - ruleName: infra_ociservicegateway_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.service.gateway.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -54,6 +54,27 @@ synthesis:
       prefix: "ocid1.servicegateway"
     - attribute: oci.namespace
       value: "oci_service_gateway"
+    - attribute: oci.service.gateway.displayName
+      present: true
+  - ruleName: infra_ociservicegateway_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.service.gateway.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.servicegateway"
+    - attribute: oci.namespace
+      value: "oci_service_gateway"
+    - attribute: oci.service.gateway.displayName
+      present: false
 
 ownership:
   primaryOwner:

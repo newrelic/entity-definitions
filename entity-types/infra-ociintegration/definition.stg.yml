@@ -35,7 +35,7 @@ synthesis:
   rules:
   - ruleName: infra_ociintegration_oci_resourceId
     identifier: oci.resourceId
-    name: oci.resourceName
+    name: oci.integration.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -48,6 +48,27 @@ synthesis:
       prefix: "ocid1.integrationinstance.oc1"
     - attribute: oci.namespace
       value: "oci_integration"
+    - attribute: oci.integration.displayName
+      present: true
+  - ruleName: infra_ociintegration_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.integration.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.integrationinstance.oc1"
+    - attribute: oci.namespace
+      value: "oci_integration"
+    - attribute: oci.integration.displayName
+      present: false
   - ruleName: infra_ociintegration_logs
     identifier: source
     name: logging.oci.displayName

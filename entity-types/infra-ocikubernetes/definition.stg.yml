@@ -44,7 +44,7 @@ synthesis:
   rules:
   - ruleName: infra_ocikubernetes_oci_clusterId
     identifier: oci.clusterId
-    name: oci.resourceDisplayName
+    name: oci.oke.name
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -57,6 +57,27 @@ synthesis:
       prefix: "ocid1.cluster"
     - attribute: oci.namespace
       value: "oci_oke"
+    - attribute: oci.oke.name
+      present: true
+  - ruleName: infra_ocikubernetes_oci_clusterId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.oke.name is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.clusterId
+    name: oci.clusterId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.clusterId
+      prefix: "ocid1.cluster"
+    - attribute: oci.namespace
+      value: "oci_oke"
+    - attribute: oci.oke.name
+      present: false
 
 ownership:
   primaryOwner:

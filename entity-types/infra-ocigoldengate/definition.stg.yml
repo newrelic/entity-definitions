@@ -35,7 +35,7 @@ synthesis:
   rules:
   - ruleName: infra_ocigoldengate_oci_resourceId
     identifier: oci.deploymentId
-    name: oci.deploymentName
+    name: oci.goldengate.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -48,6 +48,27 @@ synthesis:
       prefix: "ocid1.goldengatedeployment"
     - attribute: oci.namespace
       value: "oci_goldengate"
+    - attribute: oci.goldengate.displayName
+      present: true
+  - ruleName: infra_ocigoldengate_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.goldengate.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.deploymentId
+    name: oci.deploymentId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.deploymentId
+      prefix: "ocid1.goldengatedeployment"
+    - attribute: oci.namespace
+      value: "oci_goldengate"
+    - attribute: oci.goldengate.displayName
+      present: false
   - ruleName: infra_ocigoldengate_logs
     identifier: data.resourceId
     name: logging.oci.displayName

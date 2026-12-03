@@ -39,7 +39,7 @@ synthesis:
   # Ref: https://docs.oracle.com/en-us/iaas/Content/Network/Reference/drgmetrics.htm
   - ruleName: infra_ocidynamicroutinggateway_oci_drgOcid
     identifier: oci.drgOcid
-    name: oci.resourceName
+    name: oci.dynamic.routing.gateway.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -52,6 +52,27 @@ synthesis:
       prefix: "ocid1.drg"
     - attribute: oci.namespace
       value: "oci_dynamic_routing_gateway"
+    - attribute: oci.dynamic.routing.gateway.displayName
+      present: true
+  - ruleName: infra_ocidynamicroutinggateway_oci_drgOcid_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.dynamic.routing.gateway.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.drgOcid
+    name: oci.drgOcid
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.drgOcid
+      prefix: "ocid1.drg"
+    - attribute: oci.namespace
+      value: "oci_dynamic_routing_gateway"
+    - attribute: oci.dynamic.routing.gateway.displayName
+      present: false
 ownership:
   primaryOwner:
     teamName: "Cloud Monitoring Platform"

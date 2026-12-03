@@ -34,7 +34,7 @@ synthesis:
   rules:
   - ruleName: infra_ocinotification_oci_resourceId
     identifier: oci.resourceId
-    name: oci.topicDisplayName
+    name: oci.notification.displayName
     legacyFeatures:
       overrideGuidType: true
     encodeIdentifierInGUID: true
@@ -47,6 +47,27 @@ synthesis:
       prefix: "ocid1.onstopic"
     - attribute: oci.namespace
       value: "oci_notification"
+    - attribute: oci.notification.displayName
+      present: true
+  - ruleName: infra_ocinotification_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.notification.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.onstopic"
+    - attribute: oci.namespace
+      value: "oci_notification"
+    - attribute: oci.notification.displayName
+      present: false
 
 ownership:
   primaryOwner:
