@@ -24,6 +24,12 @@ synthesis:
           ttl: P1D
         entityKey:
           ttl: P1D
+        host:
+          ttl: P1D
+        hostname:
+          ttl: P1D
+        fullHostname:
+          ttl: P1D
 
     - ruleName: infra_mssqlinstance_host_name_metrics_nrfork
       identifier: host.name
@@ -46,7 +52,7 @@ synthesis:
         instrumentation.provider:
           entityTagName: instrumentation.provider
         host.name:
-          entityTagNames: [server.address, endpoint]
+          entityTagNames: [server.address, endpoint, host.name]
         otel.library.version:
           entityTagName: instrumentation.version
 
@@ -74,6 +80,8 @@ synthesis:
           entityTagName: server.port
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     - ruleName: infra_mssqlinstance_host_name_logs
       identifier: host.name
@@ -94,7 +102,7 @@ synthesis:
         instrumentation.provider:
           entityTagName: instrumentation.provider
         host.name:
-          entityTagNames: [server.address, endpoint]
+          entityTagNames: [server.address, endpoint, host.name]
         db.namespace:
           entityTagName: database.name
         otel.library.version:
@@ -119,7 +127,7 @@ synthesis:
         instrumentation.provider:
           entityTagName: instrumentation.provider
         host.name:
-          entityTagNames: [server.address, endpoint]
+          entityTagNames: [server.address, endpoint, host.name]
         db.namespace:
           entityTagName: database.name
         otel.library.version:
@@ -203,6 +211,8 @@ synthesis:
           entityTagName: database.name
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     # nrsp-pipelines db-event-namespace processor stamps db.server.* log events with a
     # curated eventType (DbServerTopQuery, DbServerQuerySample, DbServerQueryPlan,
@@ -252,6 +262,8 @@ synthesis:
           entityTagNames: [server.address]
         server.port:
           entityTagName: server.port
+        host.name:
+          entityTagName: host.name
 
 
     - ruleName: infra_mssqlinstance_db_server_events_3
@@ -274,15 +286,22 @@ synthesis:
         - attribute: sqlserver.target.host
           present: true
       tags:
-        namespace:
         otel.library.name:
           entityTagName: instrumentation.name
         otel.library.version:
-          entityTagName: instrumentation.version
+          entityTagNames: [instrumentation.version,test]
         server.address:
-          entityTagNames: [server.address]
+          entityTagNames: [server.address,endpoint]
         server.port:
           entityTagName: server.port
+        db.query.comment_tags.nr_service_guid:
+          entityTagName: nr_service_guid
+          multiValue: true
+        aliases:
+          entityTagName: alias
+          multiValue: true
+        host.name:
+          entityTagName: host.name
 
 
     # NR fork receiver with sqlserver.target.host present — uses server.address:server.port as composite identifier
@@ -318,11 +337,16 @@ synthesis:
         instrumentation.provider:
           entityTagName: instrumentation.provider
         server.address:
-          entityTagNames: [server.address]
+          entityTagNames: [server.address,endpoint]
         server.port:
           entityTagName: server.port
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
+        aliases:
+          entityTagName: alias
+          multiValue: true
 
     # NR fork receiver with sqlserver.target.host present — uses server.address:server.port as composite identifier
     - ruleName: infra_mssqlinstance_host_name_logs_nrfork_sql_host_name
@@ -364,6 +388,8 @@ synthesis:
           entityTagName: database.name
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     # sqlqueryreceiver with composite identifier server.address:server.port
     - ruleName: infra_mssqlinstance_metrics_sqlqueryreceiver_composite
@@ -473,4 +499,4 @@ dashboardTemplates:
 
 ownership:
   primaryOwner:
-    teamName: "Database Integrations"
+    teamName: "Database Observability"
