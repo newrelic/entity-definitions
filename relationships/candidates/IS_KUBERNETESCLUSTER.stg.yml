@@ -1,0 +1,16 @@
+# IS (same-object) links for the entity-unification emitter: an AKS cluster entity looks up the Kubernetes cluster
+# it is, by cloud resource id. Links existing entities only, never creates one (KUBERNETESCLUSTER creates a
+# placeholder on a miss and also matches by name, so it can't be reused).
+category: IS_KUBERNETESCLUSTER
+lookups:
+  - entityTypes:
+      - INFRA-KUBERNETESCLUSTER
+    attributes:
+      matchingMode: ANY
+      predicates:
+        - attributeKeys: ["tags.cloud.resource_id"]
+          field: resourceId
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
