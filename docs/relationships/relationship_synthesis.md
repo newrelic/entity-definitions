@@ -181,6 +181,17 @@ One rule can be applied to multiple sources, as shown in the example. These orig
 to filter which rules to evaluate and which ones to ignore. 
 The mapping of origins to sources allows for performance improvements when evaluating rules via the matching system.
 
+#### Find the origin of your data
+
+A rule sees only the data that comes from one of its origins. If your rule does not create relationships, check the origin first.
+The origin is the New Relic product that ingests the data. It is not the library or agent that creates the data. For example:
+
+- Spans (`Span` events) use the origin `Distributed Tracing`, also when you send them with OpenTelemetry. The origin `OpenTelemetry` is for OpenTelemetry metrics and logs.
+- Custom events that you send with the Event API use the origin `Event API`.
+- Metric timeslice data of the APM agents uses the origin `APM Metrics`.
+
+If you are not sure, add all the origins that can send your data.
+
 ### Entitlements
 
 Optionally, you can create a rule that will only match if the account of the telemetry has the required entitlements.
@@ -292,6 +303,24 @@ conditions:
     caseSensitive: false
 ```
 
+##### Metric name segments (APM Metrics)
+
+For rules with the origin `APM Metrics`, each part of the `metricName` between `/` characters is also available as an attribute named `metricName__<n>`.
+`<n>` is the position of the part, starting at 1. These attributes are not regex capture groups. They exist for any condition (`startsWith` or `regex`).
+
+For example, the metric `Datastore/instance/Postgres/my-host/5432` gives:
+
+| **Attribute**   | **Value**   |
+|-----------------|-------------|
+| `metricName__1` | `Datastore` |
+| `metricName__2` | `instance`  |
+| `metricName__3` | `Postgres`  |
+| `metricName__4` | `my-host`   |
+| `metricName__5` | `5432`      |
+
+You can use these attributes in `buildGuid` fragments and in `lookupGuid` fields
+(see `APM-APPLICATION-to-INFRA-POSTGRESQLINSTANCE.yml`). To use only a part of a value, see [capture](#lookupguid).
+
 ## Create the Relationship Rule 
 
 ### Relationship
@@ -368,6 +397,20 @@ To achieve this, we provide support for the following GUID resolvers:
 2. `buildGuid`: Constructs the GUID using various pieces of information from the telemetry.
 3. `lookupGuid`: Performs a GUID lookup based on telemetry attributes. 
 
+Not all the combinations of resolvers are supported. A rule with a combination that is not supported never creates a relationship:
+
+| **Source \ Target** | **extractGuid** | **buildGuid** | **lookupGuid** |
+|---------------------|-----------------|---------------|----------------|
+| **extractGuid**     | Yes             | Yes           | Yes            |
+| **buildGuid**       | Yes             | Yes (`account.lookup` on one side only) | No |
+| **lookupGuid**      | Yes             | No            | No             |
+
+###### One data point, many relationships
+
+All the rules for the origin are evaluated on each data point, and each rule that matches creates one relationship.
+Thus, to create several relationships from one data point (for example one for each target), write one rule for each relationship.
+Each rule has its own `source` and `target`.
+
 ###### extractGuid
 
 The `extractGuid` resolver is the simplest and allows specifying an attribute to use as the GUID.
@@ -432,6 +475,12 @@ source:
 The `account` field can be defined using an attribute in the telemetry or by specifying a lookup attribute. 
 When a lookup attribute is defined, it will be searched within the accounts of the trusted account for the current data point.
 
+Rules for `account.lookup: true`:
+
+- Use it on one side only. If both `source` and `target` use `account.lookup`, the rule never creates a relationship. Use `extractGuid` for the entity that sends the data.
+- If the lookup finds more than one entity with the same domain, type and identifier (for example the same host in two accounts), the relationship is discarded.
+  If the entity is in the account of the data point, use `account.attribute: accountId` instead.
+
 The `domain` and `type` fields can be either hardcoded values or attributes.
 
 The `identifier` can be constructed using one or multiple fragments. 
@@ -481,6 +530,25 @@ The `lookupGuid` points to the candidate category to be used and maps the fields
 
 For the given example, during the candidate evaluation, the field `endpoint` will have the value retrieved from the attribute `aws.db.host` in the data point.
 
+To use only a part of an attribute value, use `capture` with a regex instead of `attribute`:
+
+```yaml
+lookupGuid:
+  candidateCategory: AWSDOCUMENTDB
+  fields:
+    - field: instanceId
+      capture:
+        attribute: metricName__4
+        regex: '^([^.]+)\..*\.docdb\.amazonaws\.com$'
+```
+
+- The regex must have exactly one capturing group. The value of that group is the field value. For other groups, use non-capturing groups `(?:...)`.
+- The regex does not have to match the full value.
+- If the regex does not match, the rule does not create a relationship.
+- `capture` works only in `lookupGuid` fields. It does not work in `buildGuid` fragments.
+
+How the lookup handles no match or more than one match is set in the candidate. See [onMatch](candidate_relationships.md#onmatch) and [onMiss](candidate_relationships.md#onmiss).
+
 ##### Dealing with unknown infrastructure types
 
 Due to internal limitations, we cannot precisely know the type for some infrastructure entity domainTypes.
@@ -511,6 +579,9 @@ Example:
         attribute: nr.entityType
 ```
 
+When you set `entityType`, the relationship always uses that type, for all GUIDs, not only for `INFRA-NA` GUIDs.
+If the rule also matches data of other entity types, the relationship gets the wrong type. Use conditions to make sure that the rule matches only the data that you expect.
+
 ###### INFRA-NA for buildGuid
 
 The `type` field enables you to specify the `value` as the type in the GUID using `valueInGuid`,
@@ -536,3 +607,12 @@ source:
       - value: ":pod:"
       hashAlgorithm: FARM_HASH
 ```
+
+Use `valueInGuid: NA` only when the GUIDs of the target entities have `NA` as the type. Some `INFRA` types have GUIDs with the real type, or both kinds.
+Decode the GUID of a real entity of that type before you write the rule. See [INFRA-NA GUIDs](../entities/guid_spec.md#what-is-an-infra-na-guid).
+
+## Who owns a rule
+
+Relationship rule files do not have an owner field. To find the team that added or changed a rule, look at the git history of the rule file.
+The owners of the source and target entity types are in the `ownership` section of their `definition.yml`.
+Propose changes to the conditions of an existing rule with a pull request, and agree them with the team that added the rule.
