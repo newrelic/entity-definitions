@@ -1,0 +1,34 @@
+domain: EXT
+type: AGENT_SUBSTRATE_FLEET
+goldenTags:
+  - k8s.clusterName
+  - ate.workerpool.namespace
+synthesis:
+  rules:
+    # otel
+    - ruleName: ext_agent_substrate_fleet_composite
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - k8s.cluster.name
+          - ate.workerpool.namespace
+      encodeIdentifierInGUID: true
+      name: ate.workerpool.namespace
+      conditions:
+        - attribute: metricName
+          prefix: ate.
+  tags:
+    k8s.cluster.name:
+      entityTagName: k8s.clusterName
+      ttl: P1D
+    ate.workerpool.namespace:
+      entityTagName: ate.workerpool.namespace
+      ttl: P1D
+
+configuration:
+  entityExpirationTime: EIGHT_DAYS
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "no owner"

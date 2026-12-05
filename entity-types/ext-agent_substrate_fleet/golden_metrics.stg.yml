@@ -1,0 +1,17 @@
+readyRatio:
+  title: Ready worker ratio
+  unit: COUNT
+  query:
+    select: latest(ate.workerpool.ready_workers) / latest(ate.workerpool.desired_workers) AS 'Ready ratio'
+    from: Metric
+    where: service.name = 'atecontroller'
+    facet: k8s.cluster.name, ate.workerpool.namespace
+
+schedulerAssignmentP95:
+  title: Scheduler assignment p95
+  unit: SECONDS
+  query:
+    select: percentile(ate.scheduler.assignment.duration, 95)
+    from: Metric
+    where: service.name = 'ateapi'
+    facet: k8s.cluster.name, ate.workerpool.namespace

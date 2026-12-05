@@ -1,0 +1,85 @@
+# Two rules, one per source GUID format. The plain rule matches Kubernetes entities from the OpenTelemetry Collector chart. The k8s: rule matches entities from the New Relic infrastructure agent. Substrate sends only OpenTelemetry data, so both rules match the same events. Only the rule whose source entity exists produces a usable edge.
+relationships:
+  - name: k8sClusterContainsExtAgentSubstrateFleetStg
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: metricName
+        startsWith: ate.workerpool.
+      - attribute: k8s.cluster.name
+        present: true
+      - attribute: ate.workerpool.namespace
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: INFRA
+          type:
+            value: KUBERNETESCLUSTER
+            valueInGuid: NA
+          identifier:
+            fragments:
+              - value: "k8s:cluster:"
+              - attribute: k8s.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: EXT
+          type:
+            value: AGENT_SUBSTRATE_FLEET
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: ate.workerpool.namespace
+            hashAlgorithm: FARM_HASH
+  - name: k8sClusterContainsExtAgentSubstrateFleetOtelStg
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: metricName
+        startsWith: ate.workerpool.
+      - attribute: k8s.cluster.name
+        present: true
+      - attribute: ate.workerpool.namespace
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: INFRA
+          type:
+            value: KUBERNETESCLUSTER
+            valueInGuid: NA
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: EXT
+          type:
+            value: AGENT_SUBSTRATE_FLEET
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: ate.workerpool.namespace
+            hashAlgorithm: FARM_HASH
