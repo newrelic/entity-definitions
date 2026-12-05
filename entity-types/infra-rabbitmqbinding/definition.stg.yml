@@ -1,0 +1,50 @@
+domain: INFRA
+type: RABBITMQBINDING
+
+# One entity per exchange-to-queue pair. It only exists to link a RabbitMQ exchange to a queue, so
+# it has no metrics and no dashboard. Routing keys and binding arguments are merged into one row.
+goldenTags:
+- rabbitmq.cluster.name
+- rabbitmq.vhost.name
+- rabbitmq.exchange.name
+- rabbitmq.queue.name
+- account
+
+synthesis:
+  rules:
+  # Data from the RabbitMQ integration OHI, sent by the BINDINGS_ONLY entry.
+  # The entity key is ra-binding:{cluster}:{vhost}:{exchange}:{queue}.
+  - ruleName: infra_rabbitmqbinding_entityId
+    identifier: entityId
+    name: entityKey
+    legacyFeatures:
+      useNonStandardAttributes: true
+      overrideGuidType: true
+    conditions:
+    - attribute: eventType
+      value: RabbitmqBindingSample
+    tags:
+      cluster_name:
+        entityTagName: rabbitmq.cluster.name
+      vhost:
+        entityTagName: rabbitmq.vhost.name
+      exchange_name:
+        entityTagName: rabbitmq.exchange.name
+      queue_name:
+        entityTagName: rabbitmq.queue.name
+      integrationName:
+        ttl: P1D
+      integrationVersion:
+        ttl: P1D
+      reportingAgent:
+        ttl: P1D
+      reportingEndpoint:
+        ttl: P1D
+
+configuration:
+  entityExpirationTime: DAILY
+  alertable: false
+
+ownership:
+  primaryOwner:
+    teamName: "OnHost Agent and Integrations"
