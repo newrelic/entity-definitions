@@ -39,7 +39,8 @@ If you're interested in exploring **experimental features**, you can find them h
 Whenever there's a contribution via pull request, some validations are automatically executed to verify that the provided definition meets the basic requirements:
 
 * The definition files are not malformed, incorrect or missing mandatory fields.
-* The *identifier* cannot be extracted from an attribute with the same name for two different Domain-Types, unless conditions are set to differentiate them, so that the conditions from one entity are not a superset of the other.
+* Two different Domain-Types cannot have rules with the same *identifier* attribute (or the same `compositeIdentifier`) and the same conditions. A rule with no conditions is in conflict with the other rules that use the same identifier.
+  The validator does not find other overlaps. For example, it does not find a rule whose conditions are a subset of the conditions of another rule. Make sure that one data point can match only one rule (see [Rule evaluation and overlap](docs/entities/synthesis.md#rule-evaluation-and-overlap)).
 
 You can execute the validations locally using our dockerized validator:
 ```
@@ -89,6 +90,14 @@ Required validation steps:
 > [!NOTE]  
 > Testing in STG requests will be approved along with an ETA to be released to PRODUCTION. Support to persistent
 > staging-only changes will not be provided or considered
+
+#### When changes are deployed
+
+- When a pull request is merged, the files of the merge commit are deployed to staging. In staging, a `.stg` file replaces its original.
+- Production gets changes only when a new [release](https://github.com/newrelic/entity-definitions/releases) is published. Production uses the original files and does not use `.stg` files.
+- Thus a merged `.stg` file is **not** in production, also after a release. To move a change to production, open a new pull request:
+  copy the content of the `.stg` file into the original file and delete the `.stg` file. The change is in production after the next release.
+- If a rule or a tag works in staging but not in production, look for a `.stg` file next to the original file.
 
 #### How to keep track of override changes
 At any point of time, diff between `.stg` and original file can be done to find what is being overwritten.

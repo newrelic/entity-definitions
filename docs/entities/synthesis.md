@@ -45,6 +45,13 @@ The ruleName property serves as a unique identifier for the rule and must be dis
 The attribute from the telemetry to be used as the name of the entity. Either this or `compositeName` must be defined.
 The name does not need to be unique, different entities with the same entityType in the same account can have the same name, as long as their identifiers are different, they will be different entities.
 
+The name is required. If a datapoint does not have the name attribute (or one of the `compositeName` attributes), or the value is empty, the rule does not match that datapoint. No entity is created from it by this rule, even when the identifier is present.
+There is no mode that only adds the GUID to a datapoint from its identifier without a name.
+
+If the datapoint has an `entity.name` attribute, its value is used as the name instead of the `name` attribute.
+
+The name is not part of the GUID. When the name value in the telemetry changes, the entity keeps the same GUID and gets the new name.
+
 #### Composite name
 
 In some cases the name of the entity is not defined by a single attribute, but rather a combination of multiple attributes and literals.
@@ -182,6 +189,31 @@ synthesis:
 | prefix | String | No | The attribute must start with this value. Can't be mixed with `value` or `present`. |
 | present | Boolean | No | When `true` the attribute must be present, when `false` attribute must not exist in the data point. Defaults to true when no other condition is given. Can't be mixed with `value` or `prefix`.  |
 
+How conditions are evaluated:
+
+- All the conditions of a rule must match (AND).
+- A condition can use any attribute of the data point, by its full name. For example, `attribute: system.cpu.utilization` with `present: false` is valid.
+- Attributes with a string, number or boolean value can match. Numbers and booleans are compared in their text form (for example `true`).
+- Attributes with a list value are ignored. The rule sees them as not present.
+- `value` is an exact match and `prefix` is a "starts with" match. Both are case-sensitive.
+- There is no negation operator (for example "not value" or "not prefix"). The only negative condition is `present: false`.
+  To separate two rules, add a condition that only one of the rules can match.
+- The `identifier` and `name` attributes are also required, even when they are not in `conditions`.
+
+### Rule evaluation and overlap
+
+One data point creates **at most one entity**. The engine uses only one rule for each data point:
+
+1. If the data point already has an `entity.guid` attribute, synthesis rules are not applied to it. The GUID comes from the sender of the data.
+2. If the data point has an `entity.type` attribute and there are rules for that type, only those rules are used.
+3. The engine then checks the candidate rules in order. It uses the first rule whose conditions match and that can build the identifier and the name. The other rules are not used for this data point.
+   Rules of the types `EXT-SERVICE` and `EXT-HOST` are checked last, because they are broad.
+
+Do not depend on the order of the rules. It is not a contract and it can change. If a data point can match rules of two entity types, the entity type that you get is not defined.
+Write the conditions so that one data point can match only one rule. The [validation](../../README.md#validation) finds only some overlaps.
+
+To create more than one entity from the same data, send one data point for each entity.
+
 ### Tags
 
 You can also define a set of attributes that can be copied into entity tags.
@@ -232,6 +264,19 @@ synthesis:
         k8s.status:
           multiValue: false
 ```
+
+#### Tags from many data points
+
+Each data point uses the tags of the one rule that matched it, plus the global tags. Tags from different data points of the same entity are merged for each tag key:
+
+- A tag with `multiValue: true` (the default): the new values are added to the old values.
+- A tag with `multiValue: false`: the new value replaces all the old values. The last value processed stays.
+
+Thus two rules of the same entity type can set different tags on the same entity. One rule does not remove the tags of the other rule,
+but a `multiValue: false` tag with the same key keeps only the last value.
+
+A change to `multiValue` is not retroactive. After you change a tag to `multiValue: false`, an entity keeps all its old values until it gets a new data point with that tag.
+Then only the new value stays. Entities that get no new data keep the old values. To remove old values over time, also use a [TTL](#ttl-tags).
 
 #### Rename tags
 
@@ -425,3 +470,16 @@ These features are defined under the rule using the `legacyFeatures` key.
 | -------- | -------- | ------------ | ---------------- |
 | overrideGuidType | Boolean  | No | If set to `true`, it will replace the entityType in the guid for the `NA` value. Defaults to `false`. |
 | useNonStandardAttributes | Boolean  | No | If set to `true`, Will use `entityGuid` as the identifier attribute instead of the standard `entity.guid`. Defaults to `false`. |
+
+### Troubleshooting: my entity is not created
+
+Do these checks in this order:
+
+1. **Is the rule deployed?** A rule in a `.stg.yml` file works only in staging. A merged change goes to production only with the next release. See [Deploying to Staging](../../README.md#deploying-to-staging).
+2. **Does the telemetry have the required attributes?** Query the data points with NRQL. Make sure that they have the identifier attribute (or all the `compositeIdentifier` attributes) and the name attribute (or all the `compositeName` attributes).
+3. **Do the conditions match?** Compare each condition with the data point. `value` and `prefix` are case-sensitive, and list values are ignored. Make sure that the `eventType` is the one in your conditions.
+4. **Does the data point already have `entity.guid`?** If yes, synthesis rules are not applied to it. The sender of the data sets that GUID.
+5. **Does another rule match first?** If an entity of a different type is created from your data, another rule matched the data point. Search the `entity-types` folder for rules that use the same identifier or the same conditions. See [Rule evaluation and overlap](#rule-evaluation-and-overlap).
+6. **Test your rules.** Add test data points to your definition and let the pull request checks run them. See [Testing](../../README.md#testing).
+
+If the entity is still not created, open an issue in this repository. Include the entity type, the rule name, the environment (staging or production) and an example data point (remove private data).
