@@ -1,0 +1,36 @@
+# binding -> next binding, for exchange-to-exchange bindings, built from RabbitmqBindingSample.
+# The destination exchange is not an entity; the next hop is every binding whose source exchange is that destination.
+relationships:
+  - name: rabbitmqBindingProducesRabbitmqBindingStg
+    version: "1"
+    origins:
+      - OnHost Integration
+    conditions:
+      - attribute: eventType
+        anyOf: [ "RabbitmqBindingSample" ]
+      - attribute: destination_type
+        anyOf: [ "exchange" ]
+      - attribute: cluster_name
+        present: true
+      - attribute: vhost
+        present: true
+      - attribute: destination_name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entityGuid
+          entityType:
+            value: RABBITMQBINDING
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQBINDINGBYEXCHANGE
+          fields:
+            - field: clusterName
+              attribute: cluster_name
+            - field: vhost
+              attribute: vhost
+            - field: exchangeName
+              attribute: destination_name

@@ -1,0 +1,37 @@
+# binding -> queue, built from RabbitmqBindingSample
+# Producers link to the binding in EXT-SERVICE-to-INFRA-RABBITMQBINDING
+relationships:
+  - name: rabbitmqBindingProducesRabbitmqQueueStg
+    version: "1"
+    origins:
+      - OnHost Integration
+    conditions:
+      - attribute: eventType
+        anyOf: [ "RabbitmqBindingSample" ]
+      - attribute: destination_type
+        anyOf: [ "queue" ]
+      - attribute: cluster_name
+        present: true
+      - attribute: vhost
+        present: true
+      - attribute: destination_name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entityGuid
+          entityType:
+            value: RABBITMQBINDING
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQQUEUE
+          fields:
+            - field: clusterName
+              attribute: cluster_name
+            - field: vhost
+              attribute: vhost
+            - field: queueName
+              attribute: destination_name
+

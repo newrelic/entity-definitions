@@ -1,0 +1,21 @@
+category: RABBITMQBINDING
+lookups:
+  - entityTypes:
+    - INFRA-RABBITMQBINDING
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.rabbitmq.cluster.name"]
+          field: clusterName
+        - attributeKeys: ["tags.rabbitmq.vhost.name"]
+          field: vhost
+        - attributeKeys: ["tags.rabbitmq.exchange.name"]
+          field: exchangeName
+        - attributeKeys: ["tags.rabbitmq.routing.key"]
+          field: routingKey
+    onMatch:
+      # One exchange + routing key can be bound to several queues, so relate to every binding.
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      # A binding only exists when the integration reports it, so never create a placeholder.
+      action: NO_OP

@@ -1,13 +1,14 @@
 domain: INFRA
 type: RABBITMQBINDING
 
-# One entity per exchange-to-queue pair. It only exists to link a RabbitMQ exchange to a queue, so
-# it has no metrics and no dashboard. Routing keys and binding arguments are merged into one row.
+# One entity per exchange-to-queue binding. It only exists to link RabbitMQ producers (via exchange and
+# routing key) to a queue, so it has no metrics and no dashboard.
 goldenTags:
 - rabbitmq.cluster.name
 - rabbitmq.vhost.name
 - rabbitmq.exchange.name
-- rabbitmq.queue.name
+- rabbitmq.destination.type
+- rabbitmq.destination.name
 - account
 
 synthesis:
@@ -30,8 +31,17 @@ synthesis:
         entityTagName: rabbitmq.vhost.name
       exchange_name:
         entityTagName: rabbitmq.exchange.name
-      queue_name:
-        entityTagName: rabbitmq.queue.name
+      routing_key:
+        entityTagName: rabbitmq.routing.key
+      exchange_type:
+        entityTagName: rabbitmq.exchange.type
+      # queue or exchange (exchange-to-exchange bindings)
+      destination_type:
+        entityTagName: rabbitmq.destination.type
+      destination_name:
+        entityTagName: rabbitmq.destination.name
+      arguments:
+        entityTagName: rabbitmq.headers
       integrationName:
         ttl: P1D
       integrationVersion:
