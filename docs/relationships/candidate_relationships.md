@@ -138,6 +138,12 @@ The `attributes` field is a composed object with the following subfields:
 * ***ALL***: Entities must match all the specified `predicates` to be considered for a relationship.
 * ***FIRST***: The first group of entities that match the top-most `predicate` will be considered for a relationship.
 
+Lookups search the entities of all the accounts in the organization, not only the account of the data.
+
+With `FIRST`, the highest-priority predicate that finds entities decides the result. If it finds more than one entity, all of them are discarded and no relationship is created.
+This occurs before `onMultipleMatches` is used, so `RELATE_ALL` does not help. For example, if the same device exists in several accounts of the organization, `FIRST` discards it.
+In that case, use `ANY`, or add a stricter predicate at the top.
+
 Example:
 ```yaml
      attributes:
@@ -166,9 +172,33 @@ For example, the tag `aws.bucketName` is referenced as `tags.aws.bucketName`:
 In this case, entities with the tag keys `aws.bucketName` or `aws.s3.BucketName` will be matched (using their tag values) 
 with data from the `bucketName` field.
 
+The keys in one `attributeKeys` list are always alternatives (OR), in every matching mode. The target entity needs only one of them.
+With `matchingMode: ALL`, each predicate must match (AND between predicates), but inside a predicate one key is enough:
+
+```yaml
+     attributes:
+        matchingMode: ALL
+        predicates:
+           - attributeKeys: ["tags.aws.clusterName", "tags.aws.kafka.ClusterName"]
+             field: clusterName
+           - attributeKeys: ["tags.aws.topic", "tags.aws.kafka.Topic"]
+             field: topic
+```
+
+Here the entity must match `clusterName` (with one of its 2 keys) and `topic` (with one of its 2 keys).
+
+#### New tag keys need a re-index
+
+Entities must be re-indexed to match new conditions that specify a new set of tags.
+If you add a candidate file, or you add tag keys to `attributeKeys`, existing entities match only after they are indexed again.
+
 #### Case sensitivity for tags
 
 Our processing system is case-insensitive when it comes to tags. This means that `aws.bucketName` and `aws.bucketname` are treated as identical during processing. Therefore, it is unnecessary to provide both versions of these tags in your configuration.
+
+#### Tags with more than one value
+
+A tag key can have more than one value. Each value is stored for matching. Thus, an entity matches when any one of its values is equal to the field value.
 
 ## onMatch
 
@@ -182,6 +212,8 @@ Example:
     onMatch:
      onMultipleMatches: RELATE_ALL
 ```
+
+If any lookup of the category has `DISCARD_ALL`, multiple matches are discarded for all the lookups of that category.
 
 ## onMiss
 
@@ -202,3 +234,35 @@ Example:
       uninstrumented:
         type: AWSS3BUCKET # The final domain-type will be UNINSTRUMENTED-AWSS3BUCKET
 ```
+
+### NO_OP has priority
+
+If a category has more than one lookup and **any** lookup has `NO_OP`, misses are discarded for the whole category. No uninstrumented entity is created, also when other lookups have `CREATE_UNINSTRUMENTED`.
+To get uninstrumented entities, move the `NO_OP` lookup to its own category.
+
+### Uninstrumented entity name
+
+The name of an uninstrumented entity comes from the candidate field values. It is in lowercase. You cannot set a custom name.
+
+* With `matchingMode: ALL`, the name is the values of all the predicate fields, in the order of the predicates, joined with `/`. If one of the fields is missing, no uninstrumented entity is created.
+* With the other modes, the name is the first field value that is not empty, in the order of the predicates.
+
+The name is also used to build the identifier of the uninstrumented entity. Thus, the same values always give the same uninstrumented entity.
+
+## Deduplication
+
+The same candidate (the same category, field values, relationship type and known GUID) is processed only once in about 5 minutes. Copies that arrive in that period are dropped.
+
+## Why is my candidate relationship missing?
+
+Do these checks in this order:
+
+1. **Are the files deployed?** Check that the candidate file and the relationship synthesis rule are in production, not only in a `.stg.yml` file. See [Deploying to Staging](../../README.md#deploying-to-staging).
+2. **Does the rule match your data?** Check the origin, the conditions and the `lookupGuid` fields of the [relationship synthesis rule](relationship_synthesis.md#lookupguid). See [Find the origin of your data](relationship_synthesis.md#find-the-origin-of-your-data).
+3. **Is the target entity type in a lookup?** The type must be in the `entityTypes` of a lookup of the category.
+4. **Does the target entity have the value?** The entity must have one of the `attributeKeys` with a value equal to the field value. For tags, any one value of the tag can match.
+5. **Was the target entity indexed after your change?** See [New tag keys need a re-index](#new-tag-keys-need-a-re-index).
+6. **Was the match discarded?** Lookups search the whole organization. More than one match is discarded with `FIRST` or `DISCARD_ALL`. See [Matching mode](#attributes-matching-mode) and [onMatch](#onmatch).
+7. **Was an uninstrumented entity created instead?** Then the lookup found no entity. If no uninstrumented entity is created on a miss, look for a `NO_OP` lookup in the category. See [NO_OP has priority](#no_op-has-priority).
+
+If the relationship is still missing, open an issue in this repository. Include the candidate category, the rule name, the environment (staging or production) and the field values (remove private data).
