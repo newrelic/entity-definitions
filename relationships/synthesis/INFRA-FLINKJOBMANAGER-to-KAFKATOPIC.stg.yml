@@ -1,0 +1,112 @@
+relationships:
+  # STAGING ONLY. FLINKJOBMANAGER (the Flink cluster) -> KAFKATOPIC, one hop, from the Kafka client spans of a Flink JVM that
+  # runs the OpenTelemetry Java agent, when the span does NOT say which job it belongs to (session cluster, or an application
+  # with several jobs). See INFRA-FLINKJOBMANAGER-to-INFRA-MYSQLNODE.stg.yml for why the cluster is the end of the arrow, and
+  # INFRA-FLINKJOB-to-KAFKATOPIC.stg.yml for the job-level version this one is kept apart from by the guard
+  # "flink.job.name absent".
+  #
+  # The topic end is built the same way the existing self-hosted rules in EXT-SERVICE-to-KAFKATOPIC.stg.yml and the job-level
+  # rules do it (messaging.destination.name:kafka.cluster.name, the identifier of infra-kafkatopic). kafka.cluster.name is
+  # another resource attribute set in the pod spec.
+  #
+  # NOTE: the Flink SQL Kafka connector relocates the Kafka client, so the agent makes no Kafka spans for SQL jobs; these rules
+  # have data only for jobs whose Kafka client is not relocated (not yet tested).
+  - name: flinkJobManagerConsumesSelfHostKafkaTopicFromSpans
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: span.kind
+        anyOf: ["consumer"]
+      - attribute: messaging.destination.name
+        present: true
+      - attribute: kafka.cluster.name
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: KAFKATOPIC
+          identifier:
+            fragments:
+              - attribute: messaging.destination.name
+              - value: ":"
+              - attribute: kafka.cluster.name
+            hashAlgorithm: FARM_HASH
+
+  - name: flinkJobManagerProducesSelfHostKafkaTopicFromSpans
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: span.kind
+        anyOf: ["producer", "client"]
+      - attribute: messaging.destination.name
+        present: true
+      - attribute: kafka.cluster.name
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: KAFKATOPIC
+          identifier:
+            fragments:
+              - attribute: messaging.destination.name
+              - value: ":"
+              - attribute: kafka.cluster.name
+            hashAlgorithm: FARM_HASH

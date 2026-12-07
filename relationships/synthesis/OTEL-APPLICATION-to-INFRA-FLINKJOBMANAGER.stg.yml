@@ -1,0 +1,40 @@
+relationships:
+  # STAGING ONLY. OpenTelemetry-instrumented application (the Flink JVM itself, running the Java agent) -> INFRA FLINKJOBMANAGER,
+  # for a Flink cluster whose spans carry flink.cluster.name but NOT flink.job.name (session cluster, or an application with
+  # several jobs).
+  #
+  # OTEL-APPLICATION-to-INFRA-FLINKJOB.stg.yml links the application to one job through the FLINKJOB candidate and needs both
+  # flink.cluster.name and flink.job.name. Without a job name the only honest target is the cluster, whose entity is the
+  # JobManager (identifier flink.cluster.name). The JobManager GUID is rebuilt directly (no candidate needed), the same way
+  # INFRA-FLINKJOBMANAGER-to-INFRA-FLINKJOB.stg.yml builds its source end.
+  #
+  # The guard "flink.job.name absent" makes this rule and the job-level rule mutually exclusive for any span.
+  - name: otelApplicationCallsFlinkJobManagerFromTraces
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: flink.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
