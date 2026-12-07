@@ -1,0 +1,48 @@
+domain: INFRA
+type: OCILOGGING
+goldenTags:
+- oci.compartmentId
+- oci.displayName
+- oci.lifecycleState
+- oci.region
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    # beyondEntityMetadata (beyond-oci-metrics-stream-processor MetricsToMetadataConverter register payload).
+    oci.ocid:
+      multiValue: false
+    oci.compartmentId:
+      multiValue: false
+    oci.region:
+      multiValue: false
+    oci.availabilityDomain:
+      multiValue: false
+    collector.name:
+      multiValue: false
+  rules:
+  - ruleName: infra_ocilogging_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.logObjectName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.log.oc1"
+    - attribute: oci.namespace
+      value: "oci_logging"
+
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"
