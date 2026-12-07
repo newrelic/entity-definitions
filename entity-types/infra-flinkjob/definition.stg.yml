@@ -3,10 +3,7 @@ type: FLINKJOB
 
 synthesis:
   rules:
-  # flink.cluster.name is set by the collector; the receiver does not emit it. The job id is not part of the
-  # identity: it changes on every submission.
-  # One data row, one entity: job rows never carry flink.taskmanager.id (the receiver sets only
-  # flink.job.name on a job resource), so a row that does carry it belongs to the TaskManager rule, not here.
+  # flink.cluster.name is set by the collector; the receiver does not emit it. 
   - ruleName: infra_flinkjob_otel_contrib
     compositeIdentifier:
       separator: ":"
@@ -34,7 +31,6 @@ synthesis:
       flink.job.name:
         ttl: P1D
       # Only present when the collector's flinkmetrics receiver (v0.165.0 or later) has the opt-in flink.job.id enabled.
-      # A tag, not part of the identifier: the id is new on every submission, so using it would make a resubmitted job a new entity.
       flink.job.id:
         ttl: P1D
       flink.cluster.name:
@@ -57,11 +53,6 @@ synthesis:
         entityTagName: instrumentation.name
 
   # Native: nri-flink with REMOTE_MONITORING=true (one entity per job name and cluster)
-  # nri-flink (SDK v3) reports this sample on its own remote entity. Flink Job is a new entity type, so the rule is a
-  # standard one: legacyFeatures (overrideGuidType, useNonStandardAttributes) is not allowed for a brand-new type
-  # (docs/entities/synthesis.md, "Legacy features"). entityKey ("flink-job:<name>:cluster=<endpoint>") is unique per cluster
-  # and name, and the entity GUID is account|INFRA|FLINKJOB|FARM_HASH(entityKey). Infra samples are not stamped with
-  # entity.guid or entityType, so the relationship rules rebuild that GUID from entityKey.
   - ruleName: infra_flinkjob_nri_flink
     identifier: entityKey
     name: job.name
