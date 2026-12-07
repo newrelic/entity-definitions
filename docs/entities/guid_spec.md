@@ -41,3 +41,16 @@ Identifiers SHOULD be chosen from raw, unmodified attributes present in telemetr
     - Must only consist of values required to identify the entity in its domain.
     - Must not include metadata, superfluous to identifying the entity.
     - Must be used consistently to generate the identifier.
+
+## FAQ
+
+### What is an INFRA-NA GUID?
+
+Some `INFRA` entities have `NA` as the type in their GUID, for example `1|INFRA|NA|123`. These are valid entities, often hosts and cloud resources. Handle them as normal entities.
+For example, synthesis rules with the legacy feature `overrideGuidType: true` put `NA` in the GUID instead of the type (see [Legacy features](synthesis.md#legacy-features)).
+
+The entity still has its real type (for example `HOST`). Only the GUID does not show it. Thus:
+
+- Do not use the type segment of the GUID to find the type of an `INFRA` entity. Read the type of the entity, for example with an entity search.
+- One `INFRA` type can have GUIDs with `NA` and GUIDs with the real type, because only some of its rules use `overrideGuidType`. Decode the GUID of a real entity before you build a GUID for it.
+- For relationships to `INFRA-NA` GUIDs, see [Dealing with unknown infrastructure types](../relationships/relationship_synthesis.md#dealing-with-unknown-infrastructure-types).
