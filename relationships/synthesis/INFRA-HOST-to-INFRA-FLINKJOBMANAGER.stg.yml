@@ -1,4 +1,42 @@
 relationships:
+  # MEASURES: host.id is the collector's host, not necessarily the one running Flink.
+  - name: oTelHostMeasuresFlinkJobManager
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: host.id
+        present: true
+      - attribute: entity.type
+        anyOf: ["FLINKJOBMANAGER"]
+      - attribute: k8s.pod.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: MEASURES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: HOST
+            valueInGuid: NA
+          identifier:
+            fragments:
+              - attribute: host.id
+            hashAlgorithm: FARM_HASH
+      target:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
+            value: FLINKJOBMANAGER
+
   # Host measures JobManager.
   # Native (nri-flink, REMOTE_MONITORING=true): the agent host that runs nri-flink measures the
   # remote Flink JobManager. Same pattern as hostMonitorsKafkaBrokerProd in INFRA-HOST-to-INFRA-KAFKABROKER

@@ -1,4 +1,9 @@
 relationships:
+  # A TaskManager runs the subtasks of a job, so it HOSTS the job. The JobManager is the one that MANAGES it
+  # (see INFRA-FLINKJOBMANAGER-to-INFRA-FLINKJOB).
+  # Only a subtask row (flink.task.record.count, flink.operator.*) carries both the TaskManager id and the job name.
+  # It is also the row the TaskManager entity is made from, so the source is the row's own entity and the rule
+  # does not depend on which collector build produced the data (no otel.library.name condition).
   - name: oTelFlinkTaskManagerHostsFlinkJob
     version: "1"
     origins:
@@ -8,30 +13,20 @@ relationships:
         anyOf: ["Metric"]
       - attribute: instrumentation.provider
         anyOf: ["opentelemetry"]
-      - attribute: otel.library.name
-        anyOf:
-          - "github.com/open-telemetry/opentelemetry-collector-contrib/receiver/flinkmetricsreceiver"
-      - attribute: flink.taskmanager.id
-        present: true
+      - attribute: entity.type
+        anyOf: ["FLINKTASKMANAGER"]
       - attribute: flink.job.name
         present: true
-      - attribute: host.id
+      - attribute: flink.cluster.name
         present: true
     relationship:
       expires: PT75M
-      relationshipType: MANAGES
+      relationshipType: HOSTS
       source:
-        buildGuid:
-          account:
-            attribute: accountId
-          domain:
-            value: INFRA
-          type:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
             value: FLINKTASKMANAGER
-          identifier:
-            fragments:
-              - attribute: "flink.taskmanager.id"
-            hashAlgorithm: FARM_HASH
       target:
         buildGuid:
           account:
@@ -42,7 +37,7 @@ relationships:
             value: FLINKJOB
           identifier:
             fragments:
-              - attribute: "host.id"
+              - attribute: "flink.cluster.name"
               - value: ":"
               - attribute: "flink.job.name"
             hashAlgorithm: FARM_HASH

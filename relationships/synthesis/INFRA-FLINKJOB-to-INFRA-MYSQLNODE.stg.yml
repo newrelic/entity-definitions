@@ -1,0 +1,102 @@
+relationships:
+  # STAGING ONLY. FLINKJOB -> MYSQLNODE, one hop, from the spans of a Flink JVM that runs the OpenTelemetry Java agent
+  # (for example the JDBC sink of a Flink SQL job).
+  #
+  # The Flink metrics do not say which database a job writes to; the JDBC span does (server.address, server.port). The
+  # job end is built from the resource attributes flink.cluster.name and flink.job.name set in the pod spec
+  # (OTEL_RESOURCE_ATTRIBUTES); they must carry the values the collector puts on the Flink metrics. The database end is
+  # resolved by the MYSQLNODE candidate (relationships/candidates/MYSQLNODE.stg.yml), exactly like
+  # OTEL-APPLICATION-to-INFRA-MYSQLNODE.stg.yml, which still gives SERVICE -> MYSQLNODE from the same span.
+  # Application mode only: see INFRA-FLINKJOB-to-KAFKATOPIC.stg.yml.
+  #
+  # Two rules, because conditions inside one rule are ANDed and the agent can emit the older (db.system) or the newer
+  # (db.system.name) database semantic-convention attribute.
+  - name: flinkJobCallsMysqlNodeFromSpans
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["mysql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+      - attribute: flink.job.name
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOB
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+              - value: ":"
+              - attribute: flink.job.name
+            hashAlgorithm: FARM_HASH
+      target:
+        lookupGuid:
+          candidateCategory: MYSQLNODE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+
+  - name: flinkJobCallsMysqlNodeFromSpansSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system.name
+        anyOf: ["mysql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+      - attribute: flink.job.name
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOB
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+              - value: ":"
+              - attribute: flink.job.name
+            hashAlgorithm: FARM_HASH
+      target:
+        lookupGuid:
+          candidateCategory: MYSQLNODE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port

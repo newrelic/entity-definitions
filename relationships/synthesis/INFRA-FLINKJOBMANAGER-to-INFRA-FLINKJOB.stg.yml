@@ -1,5 +1,39 @@
 relationships:
   # JobManager manages Job
+  - name: oTelFlinkJobManagerManagesJob
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: entity.type
+        anyOf: ["FLINKJOB"]
+      - attribute: flink.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: MANAGES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
+            value: FLINKJOB
+
   # Native (nri-flink, REMOTE_MONITORING=true).
   # The source JobManager GUID is rebuilt from its entity key "flink-jobmanager:<host:port>"
   # (jobmanager.endpoint, added by nri-flink to every remote sample), hashed with FARM_HASH. The JobManager

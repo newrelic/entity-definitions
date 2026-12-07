@@ -3,14 +3,15 @@ type: FLINKJOB
 
 synthesis:
   rules:
-  # Composite identifier: host.id scopes the job to the Flink cluster (JobManager host).
-  # host.id is present on all metrics via the resourcedetection processor, so job-scoped
-  # metrics (checkpoints, restarts) synthesize correctly without needing flink.taskmanager.id.
+  # flink.cluster.name is set by the collector; the receiver does not emit it. The job id is not part of the
+  # identity: it changes on every submission.
+  # One data row, one entity: job rows never carry flink.taskmanager.id (the receiver sets only
+  # flink.job.name on a job resource), so a row that does carry it belongs to the TaskManager rule, not here.
   - ruleName: infra_flinkjob_otel_contrib
     compositeIdentifier:
       separator: ":"
       attributes:
-      - host.id
+      - flink.cluster.name
       - flink.job.name
     name: flink.job.name
     encodeIdentifierInGUID: true
@@ -25,12 +26,19 @@ synthesis:
         value: "github.com/open-telemetry/opentelemetry-collector-contrib/receiver/flinkmetricsreceiver"
       - attribute: flink.job.name
         present: true
-      - attribute: host.id
+      - attribute: flink.cluster.name
         present: true
+      - attribute: flink.taskmanager.id
+        present: false
     tags:
       flink.job.name:
         ttl: P1D
-      flink.resource.type:
+      # Only present when the collector's flinkmetrics receiver (v0.165.0 or later) has the opt-in flink.job.id enabled.
+      # A tag, not part of the identifier: the id is new on every submission, so using it would make a resubmitted job a new entity.
+      flink.job.id:
+        ttl: P1D
+      flink.cluster.name:
+        ttl: P1D
       host.name:
         ttl: P1D
       host.id:
@@ -92,7 +100,7 @@ synthesis:
 
 goldenTags:
   - flink.job.name
-  - flink.resource.type
+  - flink.cluster.name
   - host.name
 
 configuration:

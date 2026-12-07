@@ -4,8 +4,13 @@ type: FLINKTASKMANAGER
 synthesis:
   rules:
   # OTel Collector Contrib (full GitHub URL) — confirmed otel.library.name in NRDB
+  # flink.cluster.name is set by the collector; the receiver does not emit it.
   - ruleName: infra_flinktaskmanager_otel_contrib
-    identifier: flink.taskmanager.id
+    compositeIdentifier:
+      separator: ":"
+      attributes:
+      - flink.cluster.name
+      - flink.taskmanager.id
     name: flink.taskmanager.id
     encodeIdentifierInGUID: true
     conditions:
@@ -19,8 +24,12 @@ synthesis:
         value: "github.com/open-telemetry/opentelemetry-collector-contrib/receiver/flinkmetricsreceiver"
       - attribute: flink.taskmanager.id
         present: true
+      - attribute: flink.cluster.name
+        present: true
     tags:
       flink.taskmanager.id:
+        ttl: P1D
+      flink.cluster.name:
         ttl: P1D
       flink.resource.type:
       host.name:
@@ -87,8 +96,8 @@ synthesis:
 goldenTags:
   - flink.taskmanager.id
   - flink.resource.type
+  - flink.cluster.name
   - host.name
-  - host.id
   - taskmanager.host
 
 configuration:
