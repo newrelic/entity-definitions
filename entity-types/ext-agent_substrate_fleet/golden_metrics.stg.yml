@@ -1,10 +1,10 @@
-readyRatio:
-  title: Ready worker ratio
+noCapacityAssignments:
+  title: Assignments with no capacity
   unit: COUNT
   query:
-    select: latest(ate.workerpool.ready_workers) / latest(ate.workerpool.desired_workers) AS 'Ready ratio'
+    select: count(ate.scheduler.assignment.duration)
     from: Metric
-    where: service.name = 'atecontroller'
+    where: service.name = 'ateapi' AND ate.scheduler.outcome = 'no_capacity'
     facet: k8s.cluster.name, ate.workerpool.namespace
 
 schedulerAssignmentP95:

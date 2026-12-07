@@ -1,8 +1,17 @@
-poolDesiredMinusReady:
-  title: Desired minus ready workers
+desiredWorkers:
+  title: Desired workers
   unit: COUNT
   query:
-    select: latest(ate.workerpool.desired_workers) - latest(ate.workerpool.ready_workers) AS 'Gap'
+    select: latest(ate.workerpool.desired_workers)
+    from: Metric
+    where: service.name = 'atecontroller'
+    facet: ate.workerpool.namespace, ate.workerpool.name
+
+readyWorkers:
+  title: Ready workers
+  unit: COUNT
+  query:
+    select: latest(ate.workerpool.ready_workers)
     from: Metric
     where: service.name = 'atecontroller'
     facet: ate.workerpool.namespace, ate.workerpool.name
