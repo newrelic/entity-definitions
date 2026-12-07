@@ -38,9 +38,12 @@ relationships:
             value: FLINKJOB
 
   # Host measures Job.
-  # Native (nri-flink, REMOTE_MONITORING=true): the agent host that runs nri-flink measures the
-  # remote Flink Job. 
-  # Infra samples carry no entityType attribute, so the rules match on eventType.
+  # Native (nri-flink, REMOTE_MONITORING=true): the agent host that runs nri-flink measures the remote Flink Job.
+  # The host entity is found with the HOST_WITHOUT_UNINSTRUMENTED candidate (hostname and clusterName must both agree; nothing
+  # is created on a miss), as INFRA-HOST-to-INFRA-KUBERNETES_POD does. An infra-agent host's entityId is not a hash of its name,
+  # so the host GUID cannot be rebuilt with buildGuid. A host without a clusterName tag gets no arrow.
+  # The Flink end is rebuilt from the sample's own entityKey (FARM_HASH), the GUID of a standard native rule.
+  # Only remote-monitoring samples (jobmanager.endpoint) make a Flink entity, so only they get an arrow.
   - name: nriFlinkHostMeasuresJob
     version: "1"
     origins:
@@ -48,56 +51,32 @@ relationships:
     conditions:
       - attribute: eventType
         anyOf: ["FlinkJobSample"]
-      - attribute: reportingAgent
+      - attribute: jobmanager.endpoint
+        present: true
+      - attribute: hostname
+        present: true
+      - attribute: clusterName
         present: true
     relationship:
       expires: PT75M
       relationshipType: MEASURES
       source:
+        lookupGuid:
+          candidateCategory: HOST_WITHOUT_UNINSTRUMENTED
+          fields:
+            - field: host.name
+              attribute: hostname
+            - field: cluster.name
+              attribute: clusterName
+      target:
         buildGuid:
           account:
             attribute: accountId
           domain:
             value: INFRA
           type:
-            value: HOST
-            valueInGuid: NA
+            value: FLINKJOB
           identifier:
             fragments:
-              - attribute: reportingAgent
+              - attribute: entityKey
             hashAlgorithm: FARM_HASH
-      target:
-        extractGuid:
-          attribute: entityGuid
-          entityType:
-            value: FLINKJOB
-  - name: nriFlinkHostMeasuresJobRule2
-    version: "1"
-    origins:
-      - OnHost Integration
-    conditions:
-      - attribute: eventType
-        anyOf: ["FlinkJobSample"]
-      - attribute: fullHostname
-        present: true
-    relationship:
-      expires: PT75M
-      relationshipType: MEASURES
-      source:
-        buildGuid:
-          account:
-            attribute: accountId
-          domain:
-            value: INFRA
-          type:
-            value: HOST
-            valueInGuid: NA
-          identifier:
-            fragments:
-              - attribute: fullHostname
-            hashAlgorithm: FARM_HASH
-      target:
-        extractGuid:
-          attribute: entityGuid
-          entityType:
-            value: FLINKJOB

@@ -36,9 +36,10 @@ relationships:
 
   # Native (nri-flink, REMOTE_MONITORING=true).
   # The source JobManager GUID is rebuilt from its entity key "flink-jobmanager:<host:port>"
-  # (jobmanager.endpoint, added by nri-flink to every remote sample), hashed with FARM_HASH. The JobManager
-  # entityId is FARM_HASH of that key and its GUID type segment is NA (valueInGuid).
-  # Infra samples carry no entityType attribute, so the rule matches on eventType.
+  # (jobmanager.endpoint, added by nri-flink to every remote sample), hashed with FARM_HASH. The Job end is rebuilt
+  # from the sample's own entityKey with the same hash: both match the GUID of a standard native rule
+  # (identifier entityKey, encodeIdentifierInGUID). Infra samples carry no entityType attribute and no entity.guid,
+  # so the rule matches on eventType and reads no GUID from the event.
   - name: nriFlinkJobManagerManagesJob
     version: "1"
     origins:
@@ -59,14 +60,20 @@ relationships:
             value: INFRA
           type:
             value: FLINKJOBMANAGER
-            valueInGuid: NA
           identifier:
             fragments:
               - value: "flink-jobmanager:"
               - attribute: jobmanager.endpoint
             hashAlgorithm: FARM_HASH
       target:
-        extractGuid:
-          attribute: entityGuid
-          entityType:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
             value: FLINKJOB
+          identifier:
+            fragments:
+              - attribute: entityKey
+            hashAlgorithm: FARM_HASH

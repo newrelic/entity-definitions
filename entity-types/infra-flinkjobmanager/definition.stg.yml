@@ -4,15 +4,15 @@ type: FLINKJOBMANAGER
 synthesis:
   rules:
   # Native: nri-flink with REMOTE_MONITORING=true (one entity per JobManager REST endpoint)
-  # nri-flink (SDK v3) reports this sample on its own remote entity. entityId is the hash the infra agent
-  # already put in entityGuid (account|INFRA|NA|<entityId>). overrideGuidType keeps the GUID type segment as the
-  # literal NA, so the entity GUID equals the sample's entityGuid and relationships can target entityGuid.
+  # nri-flink (SDK v3) reports this sample on its own remote entity. Flink JobManager is a new entity type, so the rule is a
+  # standard one: legacyFeatures (overrideGuidType, useNonStandardAttributes) is not allowed for a brand-new type
+  # (docs/entities/synthesis.md, "Legacy features"). entityKey ("flink-jobmanager:<endpoint>") is unique per cluster
+  # and name, and the entity GUID is account|INFRA|FLINKJOBMANAGER|FARM_HASH(entityKey). Infra samples are not stamped with
+  # entity.guid or entityType, so the relationship rules rebuild that GUID from entityKey.
   - ruleName: infra_flinkjobmanager_nri_flink
-    identifier: entityId
+    identifier: entityKey
     name: jobmanager.endpoint
-    legacyFeatures:
-      useNonStandardAttributes: true
-      overrideGuidType: true
+    encodeIdentifierInGUID: true
     conditions:
       - attribute: eventType
         value: FlinkJobManagerSample
