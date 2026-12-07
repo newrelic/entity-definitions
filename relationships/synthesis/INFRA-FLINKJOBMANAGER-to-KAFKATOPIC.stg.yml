@@ -1,16 +1,5 @@
 relationships:
-  # STAGING ONLY. FLINKJOBMANAGER (the Flink cluster) -> KAFKATOPIC, one hop, from the Kafka client spans of a Flink JVM that
-  # runs the OpenTelemetry Java agent, when the span does NOT say which job it belongs to (session cluster, or an application
-  # with several jobs). See INFRA-FLINKJOBMANAGER-to-INFRA-MYSQLNODE.stg.yml for why the cluster is the end of the arrow, and
-  # INFRA-FLINKJOB-to-KAFKATOPIC.stg.yml for the job-level version this one is kept apart from by the guard
-  # "flink.job.name absent".
-  #
-  # The topic end is built the same way the existing self-hosted rules in EXT-SERVICE-to-KAFKATOPIC.stg.yml and the job-level
-  # rules do it (messaging.destination.name:kafka.cluster.name, the identifier of infra-kafkatopic). kafka.cluster.name is
-  # another resource attribute set in the pod spec.
-  #
-  # NOTE: the Flink SQL Kafka connector relocates the Kafka client, so the agent makes no Kafka spans for SQL jobs; these rules
-  # have data only for jobs whose Kafka client is not relocated (not yet tested).
+  # STAGING ONLY. FLINKJOBMANAGER (the cluster) -> KAFKATOPIC from Kafka spans without flink.job.name (none from Flink SQL jobs: relocated client).
   - name: flinkJobManagerConsumesSelfHostKafkaTopicFromSpans
     version: "1"
     origins:

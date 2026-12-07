@@ -1,19 +1,5 @@
 relationships:
-  # STAGING ONLY. FLINKJOB -> KAFKATOPIC, one hop, from the spans of a Flink JVM that runs the OpenTelemetry Java agent.
-  #
-  # Neither the Flink REST API nor the Flink receiver says which topics a job uses, so this edge cannot come from the
-  # Flink metrics. It comes from the job's own Kafka client spans. They name the topic (messaging.destination.name)
-  # and, through resource attributes set in the pod spec (OTEL_RESOURCE_ATTRIBUTES), the Kafka cluster and the job:
-  #   kafka.cluster.name, flink.cluster.name, flink.job.name
-  # flink.* must carry exactly the values the collector puts on the Flink metrics, because the job end of the edge is
-  # built from them (flink.cluster.name:flink.job.name, the identifier of infra-flinkjob/definition.stg.yml). The
-  # topic end is built the same way the existing self-hosted rules in EXT-SERVICE-to-KAFKATOPIC.stg.yml do it
-  # (messaging.destination.name:kafka.cluster.name, the identifier of infra-kafkatopic).
-  #
-  # This sits next to those rules and does not replace them: the same span still gives SERVICE -> KAFKATOPIC, so the job
-  # is reachable both through the Flink service and directly.
-  # Application mode only: a session cluster runs several jobs in the same JVMs, so one set of resource attributes
-  # cannot say which job a span belongs to.
+  # STAGING ONLY. FLINKJOB -> KAFKATOPIC from the Java agent's Kafka client spans (application mode only: one job per JVM).
   - name: flinkJobConsumesSelfHostKafkaTopicFromSpans
     version: "1"
     origins:
@@ -24,7 +10,7 @@ relationships:
         anyOf: ["Span"]
       - attribute: newrelic.source
         anyOf: ["api.traces.otlp"]
-      # A consumer span only. The service rule also accepts "server"; that is not needed for a Kafka read here.
+      # Consumer spans only (the service rule also accepts "server").
       - attribute: span.kind
         anyOf: ["consumer"]
       - attribute: messaging.destination.name
