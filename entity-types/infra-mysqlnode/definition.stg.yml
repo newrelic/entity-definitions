@@ -29,6 +29,10 @@ synthesis:
           prefix: mysql.
         - attribute: instrumentation.provider
           value: opentelemetry
+        - attribute: server.address
+          present: true
+        - attribute: server.port
+          present: true
       tags:
         # Environment resource attributes
         host.type:
@@ -42,8 +46,40 @@ synthesis:
         # server.address/server.port feed the MYSQLNODE relationship candidate lookup.
         server.address:
           entityTagNames: [server.address, endpoint]
+        endpoint:
+          entityTagName: endpoint
         server.port:
           entityTagName: server.port
+        host.name:
+          entityTagName: host.name
+
+    # Fallback for mysqlreceiver builds that don't emit server.address/server.port
+    # (pre useOTelSemconv). Falls back to the older mysql.instance.endpoint identifier
+    # so those entities keep matching instead of going unsynthesized.
+    - ruleName: infra_mysqlnode_mysql_instance_endpoint_fallback
+      identifier: mysql.instance.endpoint
+      name: mysql.instance.endpoint
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: metricName
+          prefix: mysql.
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: server.address
+          present: false
+      tags:
+        host.type:
+        cloud.provider:
+        cloud.account.id:
+        cloud.region:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     # opentelemetry logs (db.server.top_query / db.server.query_sample). Matches on
     # db.system.name=mysql instead of otel.library.name, since that already disambiguates
@@ -68,6 +104,10 @@ synthesis:
           value: opentelemetry
         - attribute: db.system.name
           value: mysql
+        - attribute: server.address
+          present: true
+        - attribute: server.port
+          present: true
       tags:
         host.type:
         cloud.provider:
@@ -79,13 +119,81 @@ synthesis:
           entityTagName: instrumentation.version
         server.address:
           entityTagNames: [server.address, endpoint]
+        endpoint:
+          entityTagName: endpoint
         server.port:
           entityTagName: server.port
+        host.name:
+          entityTagName: host.name
+
+    # Fallback for mysqlreceiver builds that don't emit server.address/server.port
+    # (pre useOTelSemconv), same rationale as the metric fallback above.
+    - ruleName: infra_mysqlnode_otel_logs_fallback
+      identifier: mysql.instance.endpoint
+      name: mysql.instance.endpoint
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          value: Log
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: db.system.name
+          value: mysql
+        - attribute: server.address
+          present: false
+      tags:
+        host.type:
+        cloud.provider:
+        cloud.account.id:
+        cloud.region:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
 
     # nrsp-pipelines db-event-namespace processor stamps db.server.* log events with a
     # curated eventType (DbServerTopQuery, DbServerQuerySample) and a `namespace` attribute. The
     # DbServer prefix is shared across DB engines, so db.system.name disambiguates MySQL.
+    # Same server.address:server.port identity/name as the metric/log rules above, for consistency.
     - ruleName: infra_mysqlnode_db_server_events
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          prefix: DbServer
+        - attribute: db.system.name
+          value: mysql
+        - attribute: server.address
+          present: true
+        - attribute: server.port
+          present: true
+      tags:
+        namespace:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+        server.address:
+          entityTagNames: [server.address, endpoint]
+        endpoint:
+          entityTagName: endpoint
+        server.port:
+          entityTagName: server.port
+        host.name:
+          entityTagName: host.name
+
+    # Fallback for mysqlreceiver builds that don't emit server.address/server.port
+    # (pre useOTelSemconv), same rationale as the metric/log fallbacks above.
+    - ruleName: infra_mysqlnode_db_server_events_fallback
       identifier: mysql.instance.endpoint
       name: mysql.instance.endpoint
       encodeIdentifierInGUID: true
@@ -94,8 +202,37 @@ synthesis:
           prefix: DbServer
         - attribute: db.system.name
           value: mysql
+        - attribute: server.address
+          present: false
       tags:
         namespace:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+
+    # Curated custom events from sql_query receiver (custom NRDB event types via
+    # newrelic.event.type): "Mysql" is a reserved eventType prefix for this purpose —
+    # unlike the shared "DbServer" prefix, it's already MySQL-specific, so no db.system.name
+    # condition is needed to disambiguate from other DB engines.
+    - ruleName: infra_mysqlnode_curated_events_sqlqueryreceiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          prefix: Mysql
+        - attribute: instrumentation.provider
+          value: opentelemetry
+      tags:
         otel.library.name:
           entityTagName: instrumentation.name
         otel.library.version:
@@ -125,6 +262,12 @@ synthesis:
           ttl: P1D
         reportingAgent:
           ttl: P1D
+        host:
+          ttl: P1D
+        hostname:
+          ttl: P1D
+        fullHostname:
+          ttl: P1D
 
   tags:
     # For OpenTelemetry
@@ -152,4 +295,4 @@ dashboardTemplates:
 
 ownership:
   primaryOwner:
-    teamName: "Database Integrations"
+    teamName: "Database Observability"

@@ -24,6 +24,12 @@ synthesis:
           ttl: P1D
         entityKey:
           ttl: P1D
+        host:
+          ttl: P1D
+        hostname:
+          ttl: P1D
+        fullHostname:
+          ttl: P1D
 
     - ruleName: infra_mssqlinstance_host_name_metrics_nrfork
       identifier: host.name
@@ -38,13 +44,15 @@ synthesis:
           value: opentelemetry
         - attribute: sqlserver.host.name
           present: false
+        - attribute: sqlserver.target.host
+          present: false
       tags:
         otel.library.name:
           entityTagName: instrumentation.name
         instrumentation.provider:
           entityTagName: instrumentation.provider
         host.name:
-          entityTagNames: [server.address, endpoint]
+          entityTagNames: [server.address, endpoint, host.name]
         otel.library.version:
           entityTagName: instrumentation.version
 
@@ -72,6 +80,8 @@ synthesis:
           entityTagName: server.port
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     - ruleName: infra_mssqlinstance_host_name_logs
       identifier: host.name
@@ -92,7 +102,7 @@ synthesis:
         instrumentation.provider:
           entityTagName: instrumentation.provider
         host.name:
-          entityTagNames: [server.address, endpoint]
+          entityTagNames: [server.address, endpoint, host.name]
         db.namespace:
           entityTagName: database.name
         otel.library.version:
@@ -117,7 +127,7 @@ synthesis:
         instrumentation.provider:
           entityTagName: instrumentation.provider
         host.name:
-          entityTagNames: [server.address, endpoint]
+          entityTagNames: [server.address, endpoint, host.name]
         db.namespace:
           entityTagName: database.name
         otel.library.version:
@@ -159,6 +169,8 @@ synthesis:
           value: github.com/newrelic-forks/opentelemetry-collector-contrib/receiver/nrsqlserverreceiver
         - attribute: sqlserver.host.name
           present: false
+        - attribute: sqlserver.target.host
+          present: false
       tags:
         otel.library.name:
           entityTagName: instrumentation.name
@@ -199,6 +211,8 @@ synthesis:
           entityTagName: database.name
         otel.library.version:
           entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
 
     # nrsp-pipelines db-event-namespace processor stamps db.server.* log events with a
     # curated eventType (DbServerTopQuery, DbServerQuerySample, DbServerQueryPlan,
@@ -215,6 +229,8 @@ synthesis:
         - attribute: db.system.name
           value: microsoft.sql_server
         - attribute: sqlserver.host.name
+          present: false
+        - attribute: sqlserver.target.host
           present: false
       tags:
         namespace:
@@ -246,6 +262,226 @@ synthesis:
           entityTagNames: [server.address]
         server.port:
           entityTagName: server.port
+        host.name:
+          entityTagName: host.name
+
+
+    - ruleName: infra_mssqlinstance_db_server_events_3
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          prefix: DbServer
+        - attribute: db.system.name
+          value: microsoft.sql_server
+        - attribute: sqlserver.target.host
+          present: true
+      tags:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagNames: [instrumentation.version,test]
+        server.address:
+          entityTagNames: [server.address,endpoint]
+        server.port:
+          entityTagName: server.port
+        db.query.comment_tags.nr_service_guid:
+          entityTagName: nr_service_guid
+          multiValue: true
+        aliases:
+          entityTagName: alias
+          multiValue: true
+        host.name:
+          entityTagName: host.name
+
+
+    # NR fork receiver with sqlserver.target.host present — uses server.address:server.port as composite identifier
+    - ruleName: infra_mssqlinstance_host_name_metrics_nrfork_sql_host_name
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      prefixedTags:
+        label.:
+          ttl: PT4H
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: metricName
+          prefix: sqlserver.
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: github.com/newrelic-forks/opentelemetry-collector-contrib/receiver/nrsqlserverreceiver
+        - attribute: sqlserver.target.host
+          present: true
+      tags:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        instrumentation.provider:
+          entityTagName: instrumentation.provider
+        server.address:
+          entityTagNames: [server.address,endpoint]
+        server.port:
+          entityTagName: server.port
+        otel.library.version:
+          entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
+        aliases:
+          entityTagName: alias
+          multiValue: true
+
+    # NR fork receiver with sqlserver.target.host present — uses server.address:server.port as composite identifier
+    - ruleName: infra_mssqlinstance_host_name_logs_nrfork_sql_host_name
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      prefixedTags:
+        label.:
+          ttl: PT4H
+      conditions:
+        - attribute: eventType
+          value: Log
+        - attribute: event.name
+          prefix: db.server.
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: github.com/newrelic-forks/opentelemetry-collector-contrib/receiver/nrsqlserverreceiver
+        - attribute: sqlserver.target.host
+          present: true
+      tags:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        instrumentation.provider:
+          entityTagName: instrumentation.provider
+        server.address:
+          entityTagNames: [server.address]
+        server.port:
+          entityTagName: server.port
+        db.namespace:
+          entityTagName: database.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+        host.name:
+          entityTagName: host.name
+
+    # sqlqueryreceiver with composite identifier server.address:server.port
+    - ruleName: infra_mssqlinstance_metrics_sqlqueryreceiver_composite
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      prefixedTags:
+        label.:
+          ttl: PT4H
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: metricName
+          prefix: sqlserver.
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver
+
+    # Generic OTel logs (eventType=Log): db.system.name disambiguates SQL Server without
+    # needing an otel.library.name check (any receiver reporting
+    # db.system.name=microsoft.sql_server matches), matching the pattern used for the
+    # DbServer-prefixed rules above and in the other DB instance types.
+    - ruleName: infra_mssqlinstance_logs_sqlqueryreceiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          value: Log
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: db.system.name
+          value: microsoft.sql_server
+        - attribute: host.name
+          present: false
+      tags:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+        server.address:
+          entityTagNames: [server.address, endpoint]
+        server.port:
+          entityTagName: server.port
+
+    # Curated custom events from sql_query receiver (custom NRDB event types via
+    # newrelic.event.type): "Sqlserver" is a reserved eventType prefix for this purpose —
+    # unlike the shared "DbServer" prefix, it's already SQL Server-specific, so no
+    # db.system.name condition is needed to disambiguate from other DB engines.
+    - ruleName: infra_mssqlinstance_curated_events_sqlqueryreceiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - server.address
+          - server.port
+      compositeName:
+        fragments:
+          - attribute: server.address
+          - value: ":"
+          - attribute: server.port
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          prefix: Sqlserver
+        - attribute: instrumentation.provider
+          value: opentelemetry
+      tags:
+        otel.library.name:
+          entityTagName: instrumentation.name
+        otel.library.version:
+          entityTagName: instrumentation.version
+        server.address:
+          entityTagNames: [server.address, endpoint]
+        server.port:
+          entityTagName: server.port
 
 
 goldenTags:
@@ -259,8 +495,8 @@ dashboardTemplates:
   newRelic:
     template: newrelic_dashboard.json
   opentelemetry:
-    template: newrelic_otel_sql_dashboard.json
+    template: newrelic_otel_sql_dashboard.stg.json
 
 ownership:
   primaryOwner:
-    teamName: "Database Integrations"
+    teamName: "Database Observability"
