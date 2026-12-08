@@ -1,17 +1,6 @@
 category: DATABASE
 lookups:
   - entityTypes:
-    - INFRA-MSSQLINSTANCE
-    attributes:
-      matchingMode: ANY
-      predicates:
-        - attributeKeys: ["tags.endpoint", "tags.nr.endpoint"]
-          field: endpoint
-    onMatch:
-      onMultipleMatches: RELATE_ALL
-    onMiss:
-      action: NO_OP
-  - entityTypes:
       - INFRA-AWSRDSDBCLUSTER
       - INFRA-AWSRDSDBINSTANCE
       - INFRA-AZURESQLSERVER
@@ -26,6 +15,7 @@ lookups:
       - INFRA-GCPALLOYDBDATABASE
       - INFRA-GCPALLOYDBINSTANCE
       - INFRA-GCPALLOYDBCLUSTER
+      - INFRA-MSSQLINSTANCE
       - INFRA-MYSQLNODE
       - INFRA-POSTGRESQLINSTANCE
       - INFRA-ORACLEDBINSTANCE
@@ -37,6 +27,25 @@ lookups:
       predicates:
         - attributeKeys: ["tags.endpoint", "tags.nr.endpoint", "tags.aws.endpoint", "tags.aws.readerEndpoint", "tags.aws.customEndpoints", "tags.aws.rds.endpoint", "tags.aws.rds.readerEndpoint", "tags.aws.rds.customEndpoints", "tags.aws.rds.proxyEndpoint", "tags.azure.endpoint", "tags.aws.recordName", "tags.aws.recordUrl", "tags.aws.redshift.serverAddress","tags.azure.failoverGroupDomainName", "tags.gcp.privateIpAddress", "tags.gcp.publicIpAddress", "tags.gcp.connectionName"]
           field: endpoint
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: CREATE_UNINSTRUMENTED
+      uninstrumented:
+        type: DATABASE
+  - entityTypes:
+      - INFRA-MYSQLNODE
+      - INFRA-POSTGRESQLINSTANCE
+      - INFRA-MSSQLINSTANCE
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.host.name"]
+          field: host
+        - attributeKeys: ["tags.server.address"]
+          field: endpoint
+        - attributeKeys: ["tags.server.port"]
+          field: port
     onMatch:
       onMultipleMatches: RELATE_ALL
     onMiss:
