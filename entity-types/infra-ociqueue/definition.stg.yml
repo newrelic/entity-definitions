@@ -1,0 +1,98 @@
+domain: INFRA
+type: OCIQUEUE
+goldenTags:
+- oci.compartmentId
+- oci.displayName
+- oci.lifecycleState
+- oci.region
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+synthesis:
+  tags:
+    newrelic.cloudIntegrations.providerAccountName:
+      entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
+      multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here (NR-651924).
+    oci.compartmentId:
+      multiValue: false
+    oci.queue.displayName:
+      entityTagNames: [oci.queue.displayName, oci.displayName]
+      multiValue: false
+    oci.queue.lifecycleState:
+      entityTagNames: [oci.queue.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.queue.messagesEndpoint:
+      multiValue: false
+    oci.queue.retentionInSeconds:
+      multiValue: false
+    # beyondEntityMetadata (beyond-oci-metrics-stream-processor MetricsToMetadataConverter register payload).
+    oci.ocid:
+      multiValue: false
+    oci.region:
+      multiValue: false
+    oci.availabilityDomain:
+      multiValue: false
+    collector.name:
+      multiValue: false
+  rules:
+  - ruleName: infra_ociqueue_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.queue.displayName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.queue"
+    - attribute: oci.namespace
+      value: "oci_queue"
+    - attribute: oci.queue.displayName
+      present: true
+  - ruleName: infra_ociqueue_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.queue.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.queue"
+    - attribute: oci.namespace
+      value: "oci_queue"
+    - attribute: oci.queue.displayName
+      present: false
+     # New rule for logs     
+  - ruleName: infra_ociqueue_logs
+    identifier: data.resourceId
+    name: source
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    # Customer defined/freeform tags (decorated as tags.*); prefix is stripped from the tag name.
+    prefixedTags:
+      tags.:
+        ttl: PT4H
+    conditions:
+    - attribute: eventType
+      prefix: Log
+    - attribute: data.resourceId
+      prefix: "ocid1.queue"
+    - attribute: type
+      prefix: "com.oraclecloud.queueapi"
+    - attribute: logging.testing.synthesize.oci.entities
+      value: "true"  
+ownership:
+  primaryOwner:
+    teamName: "Cloud Monitoring Platform"
