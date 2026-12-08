@@ -22,12 +22,19 @@ synthesis:
     # to express that condition. Excluding all data with attribute collector.name is probably fine.
     - attribute: collector.name
       present: false
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       telemetry.sdk.name:
         entityTagName: instrumentation.provider
+        ttl: P8D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
 
     # telemetry with serviceName attribute
   - ruleName: ext_service_serviceName
@@ -38,12 +45,19 @@ synthesis:
     - attribute: serviceName
     - attribute: newrelic.entity.type
       present: false
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       telemetry.sdk.name:
         entityTagName: instrumentation.provider
+        ttl: P8D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
 
     # telemetry for gen_ai otel application with user opt-in tag
   - ruleName: ext_service_gen_ai_otel_app
@@ -53,9 +67,14 @@ synthesis:
     conditions:
     - attribute: aiEnabledApp # User Opt-In Tag
       value: "true"
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       aiEnabledApp:
         entityTagName: aiEnabledApp
+        ttl: P8D
 
     # telemetry from opentelemetry provider without instrumentation.provider
   - ruleName: ext_service_service_name_2
@@ -69,6 +88,10 @@ synthesis:
       present: false
     - attribute: newrelic.entity.type
       present: false
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -81,10 +104,14 @@ synthesis:
         ttl: P1D
       telemetry.sdk.name:
         entityTagName: instrumentation.provider
+        ttl: P8D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
       service.namespace:
+        ttl: P8D
 
   # Must be positioned before `ext_service_service_name_3`
   # Conditions and tags must stay a superset of `ext_service_service_name_3`
@@ -102,6 +129,10 @@ synthesis:
         present: false
       - attribute: metricName
         prefix: otelcol
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       instrumentation.provider: # static value 'opentelemetry' guaranteed by condition chosen intentionally
         entityTagName: otelCollector
@@ -118,6 +149,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
         ttl: P1D
       service.namespace:
@@ -155,6 +187,10 @@ synthesis:
       present: false
     - attribute: trace_role
       present: false
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -167,6 +203,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
         ttl: P1D
       service.namespace:
@@ -199,12 +236,19 @@ synthesis:
     conditions:
     - attribute: instrumentation.provider
       value: kamon-agent
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       telemetry.sdk.name:
         entityTagName: instrumentation.provider
+        ttl: P8D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
 
     # telemetry from micrometer provider
   - ruleName: ext_service_service_name_5
@@ -214,12 +258,19 @@ synthesis:
     conditions:
     - attribute: instrumentation.provider
       value: micrometer
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       telemetry.sdk.name:
         entityTagName: instrumentation.provider
+        ttl: P8D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
 
     # telemetry from JFR-Uploader provider
   - ruleName: ext_service_service_name_6
@@ -229,10 +280,16 @@ synthesis:
     conditions:
     - attribute: instrumentation.provider
       value: JFR-Uploader
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
 
     # telemetry from pixie provider
   - ruleName: ext_service_service_name_7
@@ -242,6 +299,10 @@ synthesis:
     conditions:
     - attribute: instrumentation.provider
       value: pixie
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -267,6 +328,10 @@ synthesis:
       value: client
     - attribute: service.name
       present: true
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -279,8 +344,11 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       host.name:
+        ttl: P8D
       local_addr:
+        ttl: P8D
 
     # telemetry from NR eBPF agent server
   - ruleName: ext_service_service_name_9
@@ -296,6 +364,10 @@ synthesis:
       value: server
     - attribute: service.name
       present: true
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -308,9 +380,13 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       host.name:
+        ttl: P8D
       local_addr:
+        ttl: P8D
       local_port:
+        ttl: P8D
 
     # telemetry from NR eBPF agent server with instrumentation.provider newrelic-ebpf
   - ruleName: ext_service_composite_ebpf_server
@@ -330,6 +406,10 @@ synthesis:
       present: true
     - attribute: trace_role
       value: server
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -344,6 +424,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       local_endpoint:
         ttl: PT4H
       host.name:
@@ -368,6 +449,10 @@ synthesis:
       present: true
     - attribute: trace_role
       value: client
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -382,6 +467,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       host.name:
         ttl: PT4H
       service.name:
@@ -407,6 +493,10 @@ synthesis:
       present: false
     - attribute: eventType
       value: Metric
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -421,6 +511,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       host.name:
         ttl: PT4H
       service.name:
@@ -446,6 +537,10 @@ synthesis:
       present: false
     - attribute: eventType
       value: Span
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -460,6 +555,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       host.name:
         ttl: PT4H
       service.name:
@@ -484,6 +580,10 @@ synthesis:
       value: newrelic-ebpf
     - attribute: instrumentation.name
       value: nr_ebpf
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -498,6 +598,7 @@ synthesis:
         ttl: P1D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       host.name:
         ttl: PT4H
       service.name:
@@ -518,6 +619,10 @@ synthesis:
     - attribute: service.name
     - attribute: newrelic.entity.type
       present: false
+    # Prevent transient custom tags to accumulate over time
+    prefixedTags:
+      tags.:
+        ttl: P8D
     tags:
       k8s.cluster.name:
         entityTagName: k8s.clusterName
@@ -530,10 +635,14 @@ synthesis:
         ttl: P1D
       telemetry.sdk.name:
         entityTagName: instrumentation.provider
+        ttl: P8D
       telemetry.sdk.language:
         entityTagName: language
+        ttl: P8D
       telemetry.sdk.version:
+        ttl: P8D
       service.namespace:
+        ttl: P8D
 
 
 configuration:
