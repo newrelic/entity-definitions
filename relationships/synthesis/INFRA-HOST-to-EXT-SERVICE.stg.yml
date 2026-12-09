@@ -1,6 +1,6 @@
-# STG: the *Lookup rules match the HOST candidate by its host.id tag, reaching native and
-# cloud-integration hosts that the host.id hash rules (the first three, unchanged) miss.
-# Neither set fires when the telemetry has no (or an empty) host.id.
+# STG: the host is found through the HOST candidate by its host.id tag, which reaches native
+# and cloud-integration hosts and hosts in other accounts. Rules skip telemetry with no (or an
+# empty) host.id.
 relationships:
   - name: otelServiceHost
     version: "1"
@@ -13,22 +13,17 @@ relationships:
         anyOf: [ "api.traces.otlp" ]
       - attribute: entity.type
         anyOf: [ "SERVICE" ]
+      - attribute: host.id
+        regex: ".+"
     relationship:
       expires: PT75M
       relationshipType: HOSTS
       source:
-        buildGuid:
-          account:
-            attribute: accountId
-          domain:
-            value: INFRA
-          type:
-            value: HOST
-            valueInGuid: NA
-          identifier:
-            fragments:
-              - attribute: host.id
-            hashAlgorithm: FARM_HASH
+        lookupGuid:
+          candidateCategory: HOST
+          fields:
+            - field: hostId
+              attribute: host.id
       target:
         extractGuid:
           attribute: entity.guid
@@ -46,22 +41,17 @@ relationships:
         anyOf: [ "api.metrics.otlp" ]
       - attribute: entity.type
         anyOf: [ "SERVICE" ]
+      - attribute: host.id
+        regex: ".+"
     relationship:
       expires: PT75M
       relationshipType: HOSTS
       source:
-        buildGuid:
-          account:
-            attribute: accountId
-          domain:
-            value: INFRA
-          type:
-            value: HOST
-            valueInGuid: NA
-          identifier:
-            fragments:
-              - attribute: host.id
-            hashAlgorithm: FARM_HASH
+        lookupGuid:
+          candidateCategory: HOST
+          fields:
+            - field: hostId
+              attribute: host.id
       target:
         extractGuid:
           attribute: entity.guid
@@ -69,95 +59,6 @@ relationships:
             attribute: entity.type
 
   - name: otelServiceHostLog
-    version: "1"
-    origins:
-      - OpenTelemetry
-    conditions:
-      - attribute: eventType
-        anyOf: [ "Log" ]
-      - attribute: newrelic.source
-        anyOf: [ "api.logs.otlp" ]
-      - attribute: entity.type
-        anyOf: [ "SERVICE" ]
-    relationship:
-      expires: PT75M
-      relationshipType: HOSTS
-      source:
-        buildGuid:
-          account:
-            attribute: accountId
-          domain:
-            value: INFRA
-          type:
-            value: HOST
-            valueInGuid: NA
-          identifier:
-            fragments:
-              - attribute: host.id
-            hashAlgorithm: FARM_HASH
-      target:
-        extractGuid:
-          attribute: entity.guid
-          entityType:
-            attribute: entity.type
-
-  - name: otelServiceHostLookup
-    version: "1"
-    origins:
-      - Distributed Tracing
-    conditions:
-      - attribute: eventType
-        anyOf: [ "Span" ]
-      - attribute: newrelic.source
-        anyOf: [ "api.traces.otlp" ]
-      - attribute: entity.type
-        anyOf: [ "SERVICE" ]
-      - attribute: host.id
-        regex: ".+"
-    relationship:
-      expires: PT75M
-      relationshipType: HOSTS
-      source:
-        lookupGuid:
-          candidateCategory: HOST
-          fields:
-            - field: hostId
-              attribute: host.id
-      target:
-        extractGuid:
-          attribute: entity.guid
-          entityType:
-            attribute: entity.type
-
-  - name: otelServiceHostMetricLookup
-    version: "1"
-    origins:
-      - OpenTelemetry
-    conditions:
-      - attribute: eventType
-        anyOf: [ "Metric" ]
-      - attribute: newrelic.source
-        anyOf: [ "api.metrics.otlp" ]
-      - attribute: entity.type
-        anyOf: [ "SERVICE" ]
-      - attribute: host.id
-        regex: ".+"
-    relationship:
-      expires: PT75M
-      relationshipType: HOSTS
-      source:
-        lookupGuid:
-          candidateCategory: HOST
-          fields:
-            - field: hostId
-              attribute: host.id
-      target:
-        extractGuid:
-          attribute: entity.guid
-          entityType:
-            attribute: entity.type
-
-  - name: otelServiceHostLogLookup
     version: "1"
     origins:
       - OpenTelemetry
