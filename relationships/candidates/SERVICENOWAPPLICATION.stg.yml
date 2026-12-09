@@ -25,8 +25,9 @@ lookups:
     onMiss:
       action: NO_OP
 
-  # Server name and fqdn, or the cloud instance id. Keys taken from HOST.yml. ANY because a
-  # CMDB record usually carries one or the other, and either identifies the host.
+  # Server name and fqdn, or the cloud instance id. ANY because a CMDB record usually carries one
+  # or the other, and either identifies the host. The instance id is listed under several keys
+  # because a host reports it differently depending on how it was discovered.
   - entityTypes:
       - INFRA-HOST
     attributes:
@@ -34,7 +35,7 @@ lookups:
       predicates:
         - attributeKeys: [ "tags.fullhostname", "tags.hostname" ]
           field: hostName
-        - attributeKeys: [ "tags.host.id" ]
+        - attributeKeys: [ "tags.host.id", "tags.aws.ec2InstanceId", "tags.aws.ec2.host.id" ]
           field: cloudProviderId
     onMatch:
       onMultipleMatches: RELATE_ALL
