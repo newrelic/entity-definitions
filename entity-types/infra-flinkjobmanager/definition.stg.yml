@@ -4,15 +4,10 @@ type: FLINKJOBMANAGER
 synthesis:
   rules:
   # Native: nri-flink with REMOTE_MONITORING=true (one entity per JobManager REST endpoint)
-  # nri-flink (SDK v3) reports this sample on its own remote entity. entityId is the hash the infra agent
-  # already put in entityGuid (account|INFRA|NA|<entityId>). overrideGuidType keeps the GUID type segment as the
-  # literal NA, so the entity GUID equals the sample's entityGuid and relationships can target entityGuid.
   - ruleName: infra_flinkjobmanager_nri_flink
-    identifier: entityId
+    identifier: entityKey
     name: jobmanager.endpoint
-    legacyFeatures:
-      useNonStandardAttributes: true
-      overrideGuidType: true
+    encodeIdentifierInGUID: true
     conditions:
       - attribute: eventType
         value: FlinkJobManagerSample
@@ -37,10 +32,51 @@ synthesis:
       reportingAgent:
         ttl: P1D
 
-  # OpenTelemetry: no rule yet. The flinkmetricsreceiver labels JobManager metrics with the
-  # collector's own host.name, which is not a stable identity in Kubernetes. See the proposal.
+  # flink.cluster.name is set by the collector; the receiver does not emit it.
+  - ruleName: infra_flinkjobmanager_otel_contrib
+    identifier: flink.cluster.name
+    name: flink.cluster.name
+    encodeIdentifierInGUID: true
+    conditions:
+      - attribute: eventType
+        value: Metric
+      - attribute: metricName
+        prefix: flink.jvm.
+      - attribute: instrumentation.provider
+        value: opentelemetry
+      - attribute: otel.library.name
+        value: "github.com/open-telemetry/opentelemetry-collector-contrib/receiver/flinkmetricsreceiver"
+      - attribute: flink.resource.type
+        value: jobmanager
+      - attribute: flink.cluster.name
+        present: true
+    tags:
+      flink.cluster.name:
+        ttl: P1D
+      flink.resource.type:
+      host.name:
+        ttl: P1D
+      host.id:
+        ttl: P1D
+      host.type:
+      cloud.provider:
+      cloud.account.id:
+      cloud.region:
+      k8s.cluster.name:
+        ttl: P1D
+      k8s.namespace.name:
+        ttl: P1D
+      k8s.pod.name:
+        ttl: P1D
+      otel.library.name:
+        entityTagName: instrumentation.name
+
+  tags:
+    telemetry.sdk.name:
+      entityTagName: instrumentation.provider
 
 goldenTags:
+  - flink.cluster.name
   - hostname
   - port
   - k8s.cluster.name
@@ -52,6 +88,8 @@ configuration:
 dashboardTemplates:
   newRelic:
     template: newrelic_dashboard.stg.json
+  opentelemetry:
+    template: opentelemetry_dashboard.stg.json
 
 ownership:
   primaryOwner:

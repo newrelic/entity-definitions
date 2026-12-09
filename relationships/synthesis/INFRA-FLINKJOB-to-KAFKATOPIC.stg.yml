@@ -1,0 +1,107 @@
+relationships:
+  # STAGING ONLY. FLINKJOB -> KAFKATOPIC from the Java agent's Kafka client spans (application mode only: one job per JVM).
+  - name: flinkJobConsumesSelfHostKafkaTopicFromSpans
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      # Consumer spans only (the service rule also accepts "server").
+      - attribute: span.kind
+        anyOf: ["consumer"]
+      - attribute: messaging.destination.name
+        present: true
+      - attribute: kafka.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOB
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+              - value: ":"
+              - attribute: flink.job.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: KAFKATOPIC
+          identifier:
+            fragments:
+              - attribute: messaging.destination.name
+              - value: ":"
+              - attribute: kafka.cluster.name
+            hashAlgorithm: FARM_HASH
+
+  - name: flinkJobProducesSelfHostKafkaTopicFromSpans
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      # Same span kinds as the service rule for a Kafka write.
+      - attribute: span.kind
+        anyOf: ["producer", "client"]
+      - attribute: messaging.destination.name
+        present: true
+      - attribute: kafka.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOB
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+              - value: ":"
+              - attribute: flink.job.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: KAFKATOPIC
+          identifier:
+            fragments:
+              - attribute: messaging.destination.name
+              - value: ":"
+              - attribute: kafka.cluster.name
+            hashAlgorithm: FARM_HASH
