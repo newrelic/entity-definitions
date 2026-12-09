@@ -31,6 +31,8 @@ synthesis:
       rabbitmq.node.name:
       rabbitmq.queue.name:
       rabbitmq.vhost.name:
+      # Needed by the RABBITMQQUEUE candidate; present only when the receiver adds rabbitmq.cluster.name
+      rabbitmq.cluster.name:
       # OTel attributes
       # The library name contains the name of the receiver that is used to identify the source
       # and select the dashboard.
@@ -60,6 +62,7 @@ synthesis:
       rabbitmq.node.name:
       rabbitmq.queue.name:
       rabbitmq.vhost.name:
+      rabbitmq.cluster.name:
       otel.library.name:
         entityTagName: instrumentation.name
 
@@ -77,6 +80,13 @@ synthesis:
       label.:
         ttl: PT4H
     tags:
+      # Used by the RABBITMQQUEUE candidate (sample attributes added in nri-rabbitmq)
+      rabbitmqClusterName:
+        entityTagName: rabbitmq.cluster.name
+      vhost:
+        entityTagName: rabbitmq.vhost.name
+      queue_name:
+        entityTagName: rabbitmq.queue.name
       integrationName:
         ttl: P1D
       integrationVersion:
@@ -85,7 +95,21 @@ synthesis:
         ttl: P1D
       reportingEndpoint:
         ttl: P1D
-  
+
+    # Binding pair events (exchange -> queue) from the RabbitMQ integration OHI. Same identity as the queue sample and
+    # no tags: it only stamps entityGuid, which the exchange -> queue relationship rule extracts.
+  - ruleName: infra_rabbitmqqueue_bindingpair
+    identifier: entityId
+    name: entityKey
+    legacyFeatures:
+      useNonStandardAttributes: true
+      overrideGuidType: true
+    conditions:
+      - attribute: eventType
+        value: RabbitmqBindingPairSample
+      - attribute: destination_type
+        value: queue
+
   # OpenTelemetry with Prometheus Receiver (RabbitMQ Prometheus Exporter)
   - ruleName: infra_rabbitmqqueue_queue
     identifier: queue

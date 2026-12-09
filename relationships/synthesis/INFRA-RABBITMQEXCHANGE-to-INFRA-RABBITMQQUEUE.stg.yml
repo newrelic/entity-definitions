@@ -1,0 +1,39 @@
+# exchange -> queue, built from RabbitmqBindingPairSample (nri-rabbitmq, one event per bound pair).
+# The event is reported under the DESTINATION queue's entity, so the target is that entity (entityGuid)
+# and the source exchange (exchange_name) is the one lookup. The routing key is not used.
+relationships:
+  - name: rabbitmqExchangeProducesRabbitmqQueueStg
+    version: "1"
+    origins:
+      - OnHost Integration
+    conditions:
+      - attribute: eventType
+        anyOf: [ "RabbitmqBindingPairSample" ]
+      - attribute: destination_type
+        anyOf: [ "queue" ]
+      - attribute: rabbitmqClusterName
+        present: true
+      - attribute: vhost
+        present: true
+      - attribute: exchange_name
+        present: true
+    relationship:
+      # nri-rabbitmq sends at least every 8h (BINDING_PAIRS_INTERVAL_HOURS, 1 to 8, default 8) and early when
+      # bindings change: 24h is 3x the maximum.
+      expires: PT24H
+      relationshipType: PRODUCES
+      source:
+        lookupGuid:
+          candidateCategory: RABBITMQEXCHANGE
+          fields:
+            - field: clusterName
+              attribute: rabbitmqClusterName
+            - field: vhost
+              attribute: vhost
+            - field: exchangeName
+              attribute: exchange_name
+      target:
+        extractGuid:
+          attribute: entityGuid
+          entityType:
+            value: RABBITMQQUEUE
