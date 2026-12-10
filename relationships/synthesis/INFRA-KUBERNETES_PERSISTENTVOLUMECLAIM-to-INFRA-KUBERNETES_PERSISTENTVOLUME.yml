@@ -1,4 +1,7 @@
 relationships:
+  # The built side pins the account to the datapoint's accountId instead of `lookup: true`.
+  # A lookup searches the whole trusted account and drops the edge when the GUID exists in 2+ accounts
+  # (mirrored telemetry, e.g. cluster test-odd-wire in accounts 754495 and 1).
   - name: k8sPersistentVolumeClaimManagesPersistentVolume
     version: "1"
     origins:
@@ -19,7 +22,7 @@ relationships:
       target:
         buildGuid:
           account:
-            lookup: true
+            attribute: accountId
           domain:
             value: INFRA
           type:
@@ -40,7 +43,8 @@ relationships:
     conditions:
       - attribute: metricName
         anyOf: [ "kube_persistentvolumeclaim_info" ]
-      - attribute: volumename
+      # kube_persistentvolumeclaim_info carries the PV name as k8s.volume.name; there is no `volumename` label.
+      - attribute: k8s.volume.name
         present: true
     relationship:
       expires: PT75M
@@ -53,7 +57,7 @@ relationships:
       target:
         buildGuid:
           account:
-            lookup: true
+            attribute: accountId
           domain:
             value: INFRA
           type:
@@ -62,5 +66,5 @@ relationships:
             fragments:
               - attribute: k8s.cluster.name
               - value: ":"
-              - attribute: volumename
+              - attribute: k8s.volume.name
             hashAlgorithm: FARM_HASH
