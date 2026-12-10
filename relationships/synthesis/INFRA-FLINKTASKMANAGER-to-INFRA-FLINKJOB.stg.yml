@@ -1,4 +1,5 @@
 relationships:
+  # A TaskManager runs a job's subtasks, so it HOSTS the job; the source is the subtask row's own entity.
   - name: oTelFlinkTaskManagerHostsFlinkJob
     version: "1"
     origins:
@@ -8,31 +9,20 @@ relationships:
         anyOf: ["Metric"]
       - attribute: instrumentation.provider
         anyOf: ["opentelemetry"]
-      - attribute: otel.library.name
-        anyOf:
-          - "github.com/open-telemetry/opentelemetry-collector-contrib/receiver/flinkmetricsreceiver"
-          - "otelcol/flink_metricsreceiver"
-      - attribute: flink.taskmanager.id
-        present: true
+      - attribute: entity.type
+        anyOf: ["FLINKTASKMANAGER"]
       - attribute: flink.job.name
         present: true
-      - attribute: host.id
+      - attribute: flink.cluster.name
         present: true
     relationship:
       expires: PT75M
-      relationshipType: MANAGES
+      relationshipType: HOSTS
       source:
-        buildGuid:
-          account:
-            attribute: accountId
-          domain:
-            value: INFRA
-          type:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
             value: FLINKTASKMANAGER
-          identifier:
-            fragments:
-              - attribute: "flink.taskmanager.id"
-            hashAlgorithm: FARM_HASH
       target:
         buildGuid:
           account:
@@ -43,7 +33,7 @@ relationships:
             value: FLINKJOB
           identifier:
             fragments:
-              - attribute: "host.id"
+              - attribute: "flink.cluster.name"
               - value: ":"
               - attribute: "flink.job.name"
             hashAlgorithm: FARM_HASH
