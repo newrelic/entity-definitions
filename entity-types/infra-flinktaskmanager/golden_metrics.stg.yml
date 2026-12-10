@@ -5,8 +5,8 @@ cpuLoad:
     newRelic:
       select: average(jvm.cpuLoad) * 100
       from: FlinkTaskManagerSample
-      eventId: entityGuid
-      eventName: entityName
+      eventId: entity.guid
+      eventName: entity.name
     opentelemetry:
       select: average(flink.jvm.cpu.load) * 100
       from: Metric
@@ -21,8 +21,8 @@ heapUsed:
     newRelic:
       select: latest(jvm.heapUsedBytes)
       from: FlinkTaskManagerSample
-      eventId: entityGuid
-      eventName: entityName
+      eventId: entity.guid
+      eventName: entity.name
     opentelemetry:
       select: latest(flink.jvm.memory.heap.used)
       from: Metric
@@ -37,8 +37,8 @@ heapMax:
     newRelic:
       select: latest(jvm.heapMaxBytes)
       from: FlinkTaskManagerSample
-      eventId: entityGuid
-      eventName: entityName
+      eventId: entity.guid
+      eventName: entity.name
     opentelemetry:
       select: latest(flink.jvm.memory.heap.max)
       from: Metric
@@ -47,12 +47,12 @@ heapMax:
       eventName: entity.name
 
 recordsIn:
-  title: Records In (per minute)
+  title: Records In (per second)
   unit: OPERATIONS_PER_SECOND
   queries:
     # Not collected by nri-flink yet (task-level metrics), so OTel only.
     opentelemetry:
-      select: rate(sum(flink.task.record.count), 1 minute)
+      select: rate(sum(flink.task.record.count), 1 second)
       from: Metric
       where: record = 'in' AND instrumentation.provider = 'opentelemetry'
       eventId: entity.guid
@@ -77,8 +77,8 @@ managedMemoryUsed:
     newRelic:
       select: latest(taskmanager.managedMemoryUsedBytes)
       from: FlinkTaskManagerSample
-      eventId: entityGuid
-      eventName: entityName
+      eventId: entity.guid
+      eventName: entity.name
     opentelemetry:
       select: latest(flink.memory.managed.used)
       from: Metric

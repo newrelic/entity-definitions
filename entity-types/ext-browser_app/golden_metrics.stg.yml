@@ -1,0 +1,31 @@
+pageLoads:
+  title: Page loads
+  unit: COUNT
+  queries:
+    opentelemetry:
+      select: filter(count(*), where otel.library.name IN ('@opentelemetry/browser-instrumentation/document-load', '@opentelemetry/instrumentation-document-load') AND name = 'documentLoad')
+      from: Span
+      eventId: entity.guid
+      eventName: entity.name
+
+fetchDuration:
+  title: Fetch/XHR duration
+  unit: MS
+  queries:
+    opentelemetry:
+      select: average(duration.ms)
+      from: Span
+      where: otel.library.name IN ('@opentelemetry/browser-instrumentation/fetch', '@opentelemetry/instrumentation-fetch', '@opentelemetry/instrumentation-xml-http-request')
+      eventId: entity.guid
+      eventName: entity.name
+
+jsErrors:
+  title: JavaScript errors
+  unit: COUNT
+  queries:
+    opentelemetry:
+      select: count(*)
+      from: Log
+      where: event.name = 'exception'
+      eventId: entity.guid
+      eventName: entity.name
