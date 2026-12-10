@@ -1,0 +1,87 @@
+relationships:
+  # STAGING ONLY. FLINKJOBMANAGER (the cluster) -> MYSQLNODE from JDBC spans without flink.job.name (session cluster); two rules for db.system / db.system.name.
+  - name: flinkJobManagerCallsMysqlNodeFromSpans
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["mysql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        lookupGuid:
+          candidateCategory: MYSQLNODE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+
+  - name: flinkJobManagerCallsMysqlNodeFromSpansSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system.name
+        anyOf: ["mysql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+      - attribute: flink.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        lookupGuid:
+          candidateCategory: MYSQLNODE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port

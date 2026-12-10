@@ -123,6 +123,29 @@ synthesis:
         label_:
           ttl: P1D
 
+    # OTEL Object Receiver
+    - ruleName: infra_kubernetes_deployment_otel_object_receiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - k8s.cluster.name
+          - k8s.namespace.name
+          - event.name
+      encodeIdentifierInGUID: true
+      name: event.name
+      conditions:
+        - attribute: otel.library.name
+          value: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/k8sobjectsreceiver
+        - attribute: k8s.resource.name
+          value: deployments
+        # identifier attributes
+        - attribute: event.name
+          present: true
+        - attribute: k8s.namespace.name
+          present: true
+        - attribute: k8s.cluster.name
+          present: true
+
     # Infrastructure event data via opentelemetry
     - ruleName: infra_kubernetes_deployment_composite_3
       compositeIdentifier:
