@@ -1,0 +1,43 @@
+domain: EXT
+type: AGENT_SUBSTRATE_ACTOR_TEMPLATE
+goldenTags:
+  - k8s.clusterName
+  - ate.template.atespace
+  - ate.template.name
+synthesis:
+  rules:
+    # otel
+    - ruleName: ext_agent_substrate_actor_template_composite
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - k8s.cluster.name
+          - ate.template.atespace
+          - ate.template.name
+      encodeIdentifierInGUID: true
+      name: ate.template.name
+      conditions:
+        - attribute: metricName
+          prefix: ate.actor.
+  tags:
+    k8s.cluster.name:
+      entityTagName: k8s.clusterName
+      ttl: P1D
+    ate.template.atespace:
+      entityTagName: ate.template.atespace
+      ttl: P1D
+    ate.template.name:
+      entityTagName: ate.template.name
+      ttl: P1D
+
+dashboardTemplates:
+  opentelemetry:
+    template: dashboard.stg.json
+
+configuration:
+  entityExpirationTime: EIGHT_DAYS
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "no owner"
