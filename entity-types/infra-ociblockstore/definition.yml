@@ -17,8 +17,56 @@ synthesis:
     newrelic.cloudIntegrations.providerAccountName:
       entityTagNames: [newrelic.cloudIntegrations.providerAccountName, providerAccountName]
       multiValue: false
+    # Extended metadata decorated by beyond-polling-oci (beyondExtendedMetadata). Under Entity
+    # Synthesis these are only indexed as entity tags when listed here.
+    oci.compartmentId:
+      multiValue: false
+    oci.blockstore.displayName:
+      entityTagNames: [oci.blockstore.displayName, oci.displayName]
+      multiValue: false
+    oci.blockstore.sizeInMBs:
+      multiValue: false
+    oci.blockstore.sizeInGBs:
+      entityTagNames: [oci.blockstore.sizeInGBs, oci.sizeInGBs]
+      multiValue: false
+    oci.blockstore.lifecycleState:
+      entityTagNames: [oci.blockstore.lifecycleState, oci.lifecycleState]
+      multiValue: false
+    oci.blockstore.availabilityDomain:
+      entityTagNames: [oci.blockstore.availabilityDomain, oci.availabilityDomain]
+      multiValue: false
+    oci.blockstore.isHydrated:
+      multiValue: false
+    # beyondEntityMetadata (beyond-oci-metrics-stream-processor MetricsToMetadataConverter register payload).
+    oci.ocid:
+      multiValue: false
+    oci.region:
+      entityTagNames: [oci.region, cloud.region]
+      multiValue: false
+    instrumentation.provider:
+      entityTagNames: [instrumentation.provider, cloudProvider]
+      multiValue: false
+    oci.availabilityDomain:
+      multiValue: false
+    collector.name:
+      multiValue: false
   rules:
   - ruleName: infra_ociblockstore_oci_resourceId
+    identifier: oci.resourceId
+    name: oci.blockstore.displayName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.volume"
+    - attribute: oci.namespace
+      value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: true
+  - ruleName: infra_ociblockstore_oci_resourceId_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.blockstore.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
     identifier: oci.resourceId
     name: oci.resourceId
     legacyFeatures:
@@ -29,6 +77,37 @@ synthesis:
       prefix: "ocid1.volume"
     - attribute: oci.namespace
       value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: false
+  # Boot volumes emit under oci_blockstore with an ocid1.bootvolume resourceId.
+  - ruleName: infra_ociblockstore_oci_resourceId_bootvolume
+    identifier: oci.resourceId
+    name: oci.blockstore.displayName
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.bootvolume"
+    - attribute: oci.namespace
+      value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: true
+  - ruleName: infra_ociblockstore_oci_resourceId_bootvolume_name_fallback
+    # Before beyond-polling-oci's extended metadata is decorated onto the metric, oci.blockstore.displayName is absent;
+    # this rule (same identifier, so same entity GUID) keeps synthesizing the entity named by its OCID.
+    identifier: oci.resourceId
+    name: oci.resourceId
+    legacyFeatures:
+      overrideGuidType: true
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: oci.resourceId
+      prefix: "ocid1.bootvolume"
+    - attribute: oci.namespace
+      value: "oci_blockstore"
+    - attribute: oci.blockstore.displayName
+      present: false
 
 ownership:
   primaryOwner:
