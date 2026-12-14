@@ -1,0 +1,142 @@
+# producer -> queue (default exchange) and consumer -> queue, per the agent spec
+# (NR APM agent spec, RabbitMQ section). Direction follows Kafka and MQ: the application is the
+# source and the broker entity the target (PRODUCES / CONSUMES).
+# The queue is found with the RABBITMQQUEUE candidate (cluster + vhost + queue name).
+# Names that start with 'amq.' (server-named and reply-to queues) are never linked. Agents skip those metrics;
+# the span rules drop them with the capture regex, which is the no-lookahead form of "does not start with amq.".
+relationships:
+  # MessageBroker/RabbitMQ/Cluster/{cluster}/VHost/{vhost}/Produce/Queue/{routing_key}  (default exchange)
+  - name: apmProducesRabbitmqQueueMetric
+    version: "1"
+    origins:
+      - APM Metrics
+    conditions:
+      - attribute: metricName
+        regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/.+/Produce/Queue/[^/]+$'
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQQUEUE
+          fields:
+            - field: clusterName
+              attribute: metricName__4
+            - field: vhost
+              capture:
+                attribute: metricName
+                regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/(.+)/Produce/Queue/[^/]+$'
+            - field: queueName
+              capture:
+                attribute: metricName
+                regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/.+/Produce/Queue/([^/]+)$'
+
+  # MessageBroker/RabbitMQ/Cluster/{cluster}/VHost/{vhost}/Consume/Queue/{queue}
+  - name: apmConsumesRabbitmqQueueMetric
+    version: "1"
+    origins:
+      - APM Metrics
+    conditions:
+      - attribute: metricName
+        regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/.+/Consume/Queue/[^/]+$'
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQQUEUE
+          fields:
+            - field: clusterName
+              attribute: metricName__4
+            - field: vhost
+              capture:
+                attribute: metricName
+                regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/(.+)/Consume/Queue/[^/]+$'
+            - field: queueName
+              capture:
+                attribute: metricName
+                regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/.+/Consume/Queue/([^/]+)$'
+
+  # Produce span to the default exchange: cluster is set but the exchange is not, and the routing key is the queue.
+  - name: spanProducesRabbitmqQueueDefaultExchange
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Span" ]
+      - attribute: span.kind
+        anyOf: [ "producer" ]
+      - attribute: messaging.system
+        anyOf: [ "rabbitmq" ]
+      - attribute: rabbitmq.cluster.name
+        present: true
+      - attribute: rabbitmq.vhost.name
+        present: true
+      - attribute: rabbitmq.exchange.name
+        present: false
+      - attribute: rabbitmq.destination.routing_key
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQQUEUE
+          fields:
+            - field: clusterName
+              attribute: rabbitmq.cluster.name
+            - field: vhost
+              attribute: rabbitmq.vhost.name
+            - field: queueName
+              capture:
+                attribute: rabbitmq.destination.routing_key
+                regex: '^((?:[^a]|a(?:[^m]|$)|am(?:[^q]|$)|amq(?:[^.]|$)).*)$'
+
+  # Consume span: message.queueName is the real queue name (agents send cluster and vhost only then).
+  - name: spanConsumesRabbitmqQueue
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Span" ]
+      - attribute: span.kind
+        anyOf: [ "consumer" ]
+      - attribute: messaging.system
+        anyOf: [ "rabbitmq" ]
+      - attribute: rabbitmq.cluster.name
+        present: true
+      - attribute: rabbitmq.vhost.name
+        present: true
+      - attribute: message.queueName
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQQUEUE
+          fields:
+            - field: clusterName
+              attribute: rabbitmq.cluster.name
+            - field: vhost
+              attribute: rabbitmq.vhost.name
+            - field: queueName
+              capture:
+                attribute: message.queueName
+                regex: '^((?:[^a]|a(?:[^m]|$)|am(?:[^q]|$)|amq(?:[^.]|$)).*)$'
