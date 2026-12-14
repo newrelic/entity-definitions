@@ -51,6 +51,13 @@ synthesis:
       label.:
         ttl: PT4H
     tags:
+      # Used by the RABBITMQEXCHANGE candidate (sample attributes added in nri-rabbitmq)
+      rabbitmqClusterName:
+        entityTagName: rabbitmq.cluster.name
+      vhost:
+        entityTagName: rabbitmq.vhost.name
+      exchange_name:
+        entityTagName: rabbitmq.exchange.name
       integrationName:
         ttl: P1D
       integrationVersion:
@@ -59,6 +66,20 @@ synthesis:
         ttl: P1D
       reportingEndpoint:
         ttl: P1D
+
+  # Binding pair events (exchange -> exchange) from the RabbitMQ integration OHI. Same identity as the exchange sample
+  # and no tags: it only stamps entityGuid, which the exchange -> exchange relationship rule extracts.
+  - ruleName: infra_rabbitmqexchange_bindingpair
+    identifier: entityId
+    name: entityKey
+    legacyFeatures:
+      useNonStandardAttributes: true
+      overrideGuidType: true
+    conditions:
+    - attribute: eventType
+      value: RabbitmqBindingPairSample
+    - attribute: destination_type
+      value: exchange
 
   tags:
     # For OpenTelemetry

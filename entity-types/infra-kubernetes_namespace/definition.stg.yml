@@ -110,6 +110,26 @@ synthesis:
         label_:
           ttl: P1D
 
+    # OTEL Object Receiver
+    - ruleName: infra_kubernetes_namespace_otel_object_receiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - k8s.cluster.name
+          - event.name
+      encodeIdentifierInGUID: true
+      name: event.name
+      conditions:
+        - attribute: otel.library.name
+          value: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/k8sobjectsreceiver
+        - attribute: k8s.resource.name
+          value: namespaces
+        # identifier attributes
+        - attribute: event.name
+          present: true
+        - attribute: k8s.cluster.name
+          present: true
+
     # newrelic integration data via nri-bundle
     - ruleName: infra_kubernetes_namespace_entityId
       identifier: entityId
