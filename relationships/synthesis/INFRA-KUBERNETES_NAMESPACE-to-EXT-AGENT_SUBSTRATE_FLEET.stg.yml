@@ -1,0 +1,43 @@
+relationships:
+  - name: k8sNamespaceContainsExtAgentSubstrateFleetStg
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: metricName
+        startsWith: ate.workerpool.
+      - attribute: k8s.cluster.name
+        present: true
+      - attribute: ate.workerpool.namespace
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: INFRA
+          type:
+            value: KUBERNETES_NAMESPACE
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: ate.workerpool.namespace
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            lookup: true
+          domain:
+            value: EXT
+          type:
+            value: AGENT_SUBSTRATE_FLEET
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: ate.workerpool.namespace
+            hashAlgorithm: FARM_HASH
