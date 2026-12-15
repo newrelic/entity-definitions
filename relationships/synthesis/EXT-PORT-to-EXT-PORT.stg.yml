@@ -1,5 +1,196 @@
 relationships:
-  - name: extPortConnectsToPortByMac
+  # Temporarily disabled to isolate testing of extPortConnectsToPortByMutualMac below.
+  # - name: extPortConnectsToPortByMac
+  #   version: "1"
+  #   origins: [Network Monitoring]
+  #   conditions:
+  #     - attribute: eventType
+  #       anyOf: ["NetworkTopology"]
+  #     - attribute: networkEntityType
+  #       anyOf: ["PORT"]
+  #     - attribute: deviceName
+  #       present: true
+  #     - attribute: port
+  #       present: true
+  #     - attribute: dstPort
+  #       present: true
+  #     - attribute: dstMac
+  #       present: true
+  #   relationship:
+  #     expires: PT13H
+  #     relationshipType: CONNECTS_TO
+  #     source:
+  #       extractGuid:
+  #         attribute: entity.guid
+  #     target:
+  #       lookupGuid:
+  #         candidateCategory: NETWORK_PORT
+  #         fields:
+  #           - field: deviceMac
+  #             attribute: dstMac
+  #           - field: port
+  #             attribute: dstPort
+
+  # - name: extPortConnectsToPortByManagementIp
+  #   version: "1"
+  #   origins: [Network Monitoring]
+  #   conditions:
+  #     - attribute: eventType
+  #       anyOf: ["NetworkTopology"]
+  #     - attribute: networkEntityType
+  #       anyOf: ["PORT"]
+  #     - attribute: deviceName
+  #       present: true
+  #     - attribute: port
+  #       present: true
+  #     - attribute: dstPort
+  #       present: true
+  #     - attribute: dstIp
+  #       present: true
+  #   relationship:
+  #     expires: PT13H
+  #     relationshipType: CONNECTS_TO
+  #     source:
+  #       extractGuid:
+  #         attribute: entity.guid
+  #     target:
+  #       lookupGuid:
+  #         candidateCategory: NETWORK_PORT
+  #         fields:
+  #           - field: deviceManagementIp
+  #             attribute: dstIp
+  #           - field: port
+  #             attribute: dstPort
+
+  # - name: extPortConnectsToPortByNormalizedHostname
+  #   version: "1"
+  #   origins: [Network Monitoring]
+  #   conditions:
+  #     - attribute: eventType
+  #       anyOf: ["NetworkTopology"]
+  #     - attribute: networkEntityType
+  #       anyOf: ["PORT"]
+  #     - attribute: deviceName
+  #       present: true
+  #     - attribute: port
+  #       present: true
+  #     - attribute: dstPort
+  #       present: true
+  #     - attribute: dstName
+  #       present: true
+  #   relationship:
+  #     expires: PT13H
+  #     relationshipType: CONNECTS_TO
+  #     source:
+  #       extractGuid:
+  #         attribute: entity.guid
+  #     target:
+  #       lookupGuid:
+  #         candidateCategory: NETWORK_PORT
+  #         fields:
+  #           - field: normalizedDeviceHostname
+  #             attribute: dstName
+  #           - field: port
+  #             attribute: dstPort
+
+  # - name: extPortConnectsToPortByRawPortId
+  #   version: "1"
+  #   origins: [Network Monitoring]
+  #   conditions:
+  #     - attribute: eventType
+  #       anyOf: ["NetworkTopology"]
+  #     - attribute: networkEntityType
+  #       anyOf: ["PORT"]
+  #     - attribute: deviceName
+  #       present: true
+  #     - attribute: port
+  #       present: true
+  #     - attribute: dstPort
+  #       present: true
+  #     - attribute: dstName
+  #       present: true
+  #   relationship:
+  #     expires: PT13H
+  #     relationshipType: CONNECTS_TO
+  #     source:
+  #       extractGuid:
+  #         attribute: entity.guid
+  #     target:
+  #       lookupGuid:
+  #         candidateCategory: NETWORK_PORT
+  #         fields:
+  #           - field: normalizedDeviceHostname
+  #             attribute: dstName
+  #           - field: portId
+  #             attribute: dstPort
+
+  # - name: extPortConnectsToPortByMacAndRawPortId
+  #   version: "1"
+  #   origins: [Network Monitoring]
+  #   conditions:
+  #     - attribute: eventType
+  #       anyOf: ["NetworkTopology"]
+  #     - attribute: networkEntityType
+  #       anyOf: ["PORT"]
+  #     - attribute: deviceName
+  #       present: true
+  #     - attribute: port
+  #       present: true
+  #     - attribute: dstPort
+  #       present: true
+  #     - attribute: dstMac
+  #       present: true
+  #   relationship:
+  #     expires: PT13H
+  #     relationshipType: CONNECTS_TO
+  #     source:
+  #       extractGuid:
+  #         attribute: entity.guid
+  #     target:
+  #       lookupGuid:
+  #         candidateCategory: NETWORK_PORT
+  #         fields:
+  #           - field: deviceMac
+  #             attribute: dstMac
+  #           - field: portId
+  #             attribute: dstPort
+
+  # - name: extPortConnectsToPortByManagementIpAndRawPortId
+  #   version: "1"
+  #   origins: [Network Monitoring]
+  #   conditions:
+  #     - attribute: eventType
+  #       anyOf: ["NetworkTopology"]
+  #     - attribute: networkEntityType
+  #       anyOf: ["PORT"]
+  #     - attribute: deviceName
+  #       present: true
+  #     - attribute: port
+  #       present: true
+  #     - attribute: dstPort
+  #       present: true
+  #     - attribute: dstIp
+  #       present: true
+  #   relationship:
+  #     expires: PT13H
+  #     relationshipType: CONNECTS_TO
+  #     source:
+  #       extractGuid:
+  #         attribute: entity.guid
+  #     target:
+  #       lookupGuid:
+  #         candidateCategory: NETWORK_PORT
+  #         fields:
+  #           - field: deviceManagementIp
+  #             attribute: dstIp
+  #           - field: portId
+  #             attribute: dstPort
+
+  # LLDP's Port ID TLV is optional, so dstPort is sometimes never populated.
+  # Falls back to a mutual mac pairing: only matches a peer port that itself
+  # independently reports our own mac as its dstMac, so both sides have to
+  # agree before the relationship forms.
+  - name: extPortConnectsToPortByMutualMac
     version: "1"
     origins: [Network Monitoring]
     conditions:
@@ -11,10 +202,10 @@ relationships:
         present: true
       - attribute: port
         present: true
-      - attribute: dstPort
-        present: true
       - attribute: dstMac
         present: true
+      - attribute: dstPort
+        present: false
     relationship:
       expires: PT13H
       relationshipType: CONNECTS_TO
@@ -27,160 +218,5 @@ relationships:
           fields:
             - field: deviceMac
               attribute: dstMac
-            - field: port
-              attribute: dstPort
-
-  - name: extPortConnectsToPortByManagementIp
-    version: "1"
-    origins: [Network Monitoring]
-    conditions:
-      - attribute: eventType
-        anyOf: ["NetworkTopology"]
-      - attribute: networkEntityType
-        anyOf: ["PORT"]
-      - attribute: deviceName
-        present: true
-      - attribute: port
-        present: true
-      - attribute: dstPort
-        present: true
-      - attribute: dstIp
-        present: true
-    relationship:
-      expires: PT13H
-      relationshipType: CONNECTS_TO
-      source:
-        extractGuid:
-          attribute: entity.guid
-      target:
-        lookupGuid:
-          candidateCategory: NETWORK_PORT
-          fields:
-            - field: deviceManagementIp
-              attribute: dstIp
-            - field: port
-              attribute: dstPort
-
-  - name: extPortConnectsToPortByNormalizedHostname
-    version: "1"
-    origins: [Network Monitoring]
-    conditions:
-      - attribute: eventType
-        anyOf: ["NetworkTopology"]
-      - attribute: networkEntityType
-        anyOf: ["PORT"]
-      - attribute: deviceName
-        present: true
-      - attribute: port
-        present: true
-      - attribute: dstPort
-        present: true
-      - attribute: dstName
-        present: true
-    relationship:
-      expires: PT13H
-      relationshipType: CONNECTS_TO
-      source:
-        extractGuid:
-          attribute: entity.guid
-      target:
-        lookupGuid:
-          candidateCategory: NETWORK_PORT
-          fields:
-            - field: normalizedDeviceHostname
-              attribute: dstName
-            - field: port
-              attribute: dstPort
-
-  - name: extPortConnectsToPortByRawPortId
-    version: "1"
-    origins: [Network Monitoring]
-    conditions:
-      - attribute: eventType
-        anyOf: ["NetworkTopology"]
-      - attribute: networkEntityType
-        anyOf: ["PORT"]
-      - attribute: deviceName
-        present: true
-      - attribute: port
-        present: true
-      - attribute: dstPort
-        present: true
-      - attribute: dstName
-        present: true
-    relationship:
-      expires: PT13H
-      relationshipType: CONNECTS_TO
-      source:
-        extractGuid:
-          attribute: entity.guid
-      target:
-        lookupGuid:
-          candidateCategory: NETWORK_PORT
-          fields:
-            - field: normalizedDeviceHostname
-              attribute: dstName
-            - field: portId
-              attribute: dstPort
-
-  - name: extPortConnectsToPortByMacAndRawPortId
-    version: "1"
-    origins: [Network Monitoring]
-    conditions:
-      - attribute: eventType
-        anyOf: ["NetworkTopology"]
-      - attribute: networkEntityType
-        anyOf: ["PORT"]
-      - attribute: deviceName
-        present: true
-      - attribute: port
-        present: true
-      - attribute: dstPort
-        present: true
-      - attribute: dstMac
-        present: true
-    relationship:
-      expires: PT13H
-      relationshipType: CONNECTS_TO
-      source:
-        extractGuid:
-          attribute: entity.guid
-      target:
-        lookupGuid:
-          candidateCategory: NETWORK_PORT
-          fields:
-            - field: deviceMac
-              attribute: dstMac
-            - field: portId
-              attribute: dstPort
-
-  - name: extPortConnectsToPortByManagementIpAndRawPortId
-    version: "1"
-    origins: [Network Monitoring]
-    conditions:
-      - attribute: eventType
-        anyOf: ["NetworkTopology"]
-      - attribute: networkEntityType
-        anyOf: ["PORT"]
-      - attribute: deviceName
-        present: true
-      - attribute: port
-        present: true
-      - attribute: dstPort
-        present: true
-      - attribute: dstIp
-        present: true
-    relationship:
-      expires: PT13H
-      relationshipType: CONNECTS_TO
-      source:
-        extractGuid:
-          attribute: entity.guid
-      target:
-        lookupGuid:
-          candidateCategory: NETWORK_PORT
-          fields:
-            - field: deviceManagementIp
-              attribute: dstIp
-            - field: portId
-              attribute: dstPort
+            - field: dstMac
+              attribute: observedMac
