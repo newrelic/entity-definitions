@@ -1,0 +1,43 @@
+# STG-only. Lookups for the ServiceNow integration, which resolves New Relic entities from
+# CMDB records and creates no relationships.
+# See https://newrelic.atlassian.net/wiki/spaces/ENTITY/pages/6426396208
+#
+# NO_OP on every lookup: the integration reads whole CMDB tables, so CREATE_UNINSTRUMENTED
+# would add an entity for every unmatched record.
+#
+# Hosts and APM applications share one category because the resolution topic's allow list
+# is per category. Consumers tell them apart by the resolution's domainType.
+category: SERVICENOWAPPLICATION
+lookups:
+  # Application Service name against the APM application name. The "name" key is
+  # unconfirmed, as no existing candidate matches an APM-APPLICATION by name.
+  # RELATE_ALL because app names often carry an environment suffix, so one Application
+  # Service can match several applications.
+  - entityTypes:
+      - APM-APPLICATION
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: [ "name" ]
+          field: applicationName
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
+
+  # Server name and fqdn, or the cloud instance id. ANY because a CMDB record usually carries one
+  # or the other, and either identifies the host. The instance id is listed under several keys
+  # because a host reports it differently depending on how it was discovered.
+  - entityTypes:
+      - INFRA-HOST
+    attributes:
+      matchingMode: ANY
+      predicates:
+        - attributeKeys: [ "tags.fullhostname", "tags.hostname" ]
+          field: hostName
+        - attributeKeys: [ "tags.host.id", "tags.aws.ec2InstanceId", "tags.aws.ec2.host.id" ]
+          field: cloudProviderId
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP

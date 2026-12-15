@@ -24,3 +24,18 @@ lookups:
       onMultipleMatches: RELATE_ALL
     onMiss:
       action: NO_OP
+  # Strict tier for host/port-qualified aliases.
+  # Entries in tags.alias that follow the "host/port" format are matched
+  # against APM's captured host/port combination (endpointWithPort field,
+  # from Datastore/instance/MSSQL/<host>/<port> metric name).
+  - entityTypes:
+      - INFRA-MSSQLINSTANCE
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.alias"]
+          field: endpointWithPort
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
