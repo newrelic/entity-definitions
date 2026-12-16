@@ -51,13 +51,48 @@ function validateAndRecord (rule) {
   ALL_RELATIONSHIP_SYNTHESIS.set(rule.name, rule);
 }
 
-function twoLookupResolvers (rule) {
-  if (rule.relationship.source !== null &&
-        rule.relationship.target !== null &&
-        'lookupGuid' in rule.relationship.source &&
-        'lookupGuid' in rule.relationship.target) {
-    throw new Error(rule.name + ': we don\'t allow two lookup resolvers');
+const RESOLVER_PAIRS_DOC = 'docs/relationships/relationship_synthesis.md, section "Source & Target"';
+
+function resolverType (resolver) {
+  const types = ['extractGuid', 'buildGuid', 'lookupGuid'].filter(type => type in resolver);
+  return types.length === 1 ? types[0] : null;
+}
+
+function hasAccountLookup (resolver) {
+  const account = resolver.buildGuid.account;
+  return account != null && account.lookup != null;
+}
+
+/**
+ * The relationships engine materializes only some source/target resolver pairs
+ * (see the table in RESOLVER_PAIRS_DOC). A rule with any other pair never
+ * creates a relationship, so reject it here.
+ *
+ * | source \ target | extractGuid | buildGuid                     | lookupGuid |
+ * |-----------------|-------------|-------------------------------|------------|
+ * | extractGuid     | yes         | yes                           | yes        |
+ * | buildGuid       | yes         | yes (account.lookup one side) | no         |
+ * | lookupGuid      | yes         | no                            | no         |
+ */
+function supportedResolverPair (rule) {
+  const { source, target } = rule.relationship;
+  // A missing resolver, or more than one per side, is reported by exactlyOneResolver.
+  if (source == null || target == null) return;
+  const sourceType = resolverType(source);
+  const targetType = resolverType(target);
+  if (sourceType === null || targetType === null) return;
+
+  const pair = `source ${sourceType} + target ${targetType}`;
+  if (sourceType === 'extractGuid' || targetType === 'extractGuid') return;
+  if (sourceType === 'buildGuid' && targetType === 'buildGuid') {
+    if (hasAccountLookup(source) && hasAccountLookup(target)) {
+      throw new Error(`${rule.name}: resolver pair ${pair} with account.lookup on both sides is not supported, ` +
+        `the engine never materializes it. Set account.lookup on one side only. See ${RESOLVER_PAIRS_DOC}`);
+    }
+    return;
   }
+  throw new Error(`${rule.name}: resolver pair ${pair} is not supported, the engine never materializes it. ` +
+    `See ${RESOLVER_PAIRS_DOC}`);
 }
 
 function exactlyOneResolver (rule) {
@@ -132,8 +167,8 @@ const RULES = [
     apply: rule => validateAndRecord(rule)
   },
   {
-    name: 'Relationship Synthesis rules cannot have 2 lookup resolvers',
-    apply: rule => twoLookupResolvers(rule)
+    name: 'Relationship Synthesis source/target resolver pair must be supported',
+    apply: rule => supportedResolverPair(rule)
   },
   {
     name: 'Relationship Synthesis should have exactly one resolver per source/target',
@@ -149,7 +184,7 @@ const RULES = [
   }
 ];
 
-(async () => {
+async function main () {
   const byEnv = await utils.getRelationshipSynthesisDefinitionsByEnvironment();
   // Validate prod and staging independently. Most checks (resolvers, TTL,
   // condition/origin) are rule-local and would pass either way; only the
@@ -177,7 +212,13 @@ const RULES = [
       });
     });
   }
-})().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+}
+
+if (require.main === module) {
+  main().catch(error => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = { RULES, supportedResolverPair, exactlyOneResolver };
