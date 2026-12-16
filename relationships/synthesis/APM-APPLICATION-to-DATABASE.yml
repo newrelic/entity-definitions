@@ -5,8 +5,13 @@ relationships:
       - APM Metrics
     conditions:
       # Datastore/instance/JDBC/db.example.com/3306
+      # Skip Azure SQL endpoints (*.database.windows.net): those are related to the
+      # typed INFRA-AZURESQLDATABASE entity via apmApplicationCallsAzureSqlDatabase
+      # (candidateCategory AZURESQLDATABASE). Letting this generic rule also act on them
+      # produces a duplicate database relationship / an UNINSTRUMENTED-DATABASE entity
+      # even though the Azure resource already exists (NR-652901).
       - attribute: metricName
-        regex: "^datastore/instance/(?:mysql|postgres|mssql|oracle|mariadb|jdbc)/[^/;]*/.*"
+        regex: "^datastore/instance/(?:mysql|postgres|mssql|oracle|mariadb|jdbc)/(?![^/;]*\\.database\\.windows\\.net/)[^/;]*/.*"
     relationship:
       expires: PT75M
       relationshipType: CALLS
