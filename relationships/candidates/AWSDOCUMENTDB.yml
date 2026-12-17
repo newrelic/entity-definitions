@@ -49,6 +49,25 @@ lookups:
       onMultipleMatches: RELATE_ALL
     onMiss:
       action: NO_OP
+  # Instance name + region lookup, for relationships built from an instance endpoint hostname
+  # (<instance>.<hash>.<region>.docdb.amazonaws.com). With a metric-streams AWS integration,
+  # DocDB instance entities have no endpoint, port or identifier tags, only displayName (the
+  # instance identifier) and the region. All lookups are evaluated for every candidate, and an
+  # ALL lookup is skipped when the candidate lacks one of its fields, so candidates built from
+  # cluster endpoints (which have no instanceName/region fields) never run this one.
+  - entityTypes:
+      - INFRA-AWSDOCDBINSTANCE
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.displayName"]
+          field: instanceName
+        - attributeKeys: ["tags.aws.awsRegion", "tags.aws.region"]
+          field: region
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
   # Tier 4: Guaranteed match - instanceId only (always present across all collection methods)
   # Final fallback ensuring APM relationships never miss and entities show as instrumented
   - entityTypes:

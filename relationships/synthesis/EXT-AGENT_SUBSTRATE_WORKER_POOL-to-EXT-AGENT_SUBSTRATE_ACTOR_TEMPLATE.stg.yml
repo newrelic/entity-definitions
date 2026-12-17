@@ -1,0 +1,57 @@
+relationships:
+  # EXT:AGENT_SUBSTRATE_WORKER_POOL CONTAINS EXT:AGENT_SUBSTRATE_ACTOR_TEMPLATE.
+  # Only the lifecycle metric carries both pool and template attributes.
+  - name: agentSubstrateWorkerPoolContainsActorTemplateOtel
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: metricName
+        anyOf: ["ate.actor.lifecycle.operation.duration"]
+      - attribute: k8s.cluster.name
+        present: true
+      - attribute: ate.workerpool.namespace
+        present: true
+      - attribute: ate.workerpool.name
+        present: true
+      - attribute: ate.template.atespace
+        present: true
+      - attribute: ate.template.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: EXT
+          type:
+            value: AGENT_SUBSTRATE_WORKER_POOL
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: ate.workerpool.namespace
+              - value: ":"
+              - attribute: ate.workerpool.name
+            hashAlgorithm: FARM_HASH
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: EXT
+          type:
+            value: AGENT_SUBSTRATE_ACTOR_TEMPLATE
+          identifier:
+            fragments:
+              - attribute: k8s.cluster.name
+              - value: ":"
+              - attribute: ate.template.atespace
+              - value: ":"
+              - attribute: ate.template.name
+            hashAlgorithm: FARM_HASH

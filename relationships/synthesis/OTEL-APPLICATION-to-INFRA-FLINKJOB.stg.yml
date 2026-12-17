@@ -1,9 +1,5 @@
 relationships:
-  # STAGING ONLY.
-  # OpenTelemetry-instrumented application (the Flink job's own code, or a service that
-  # tags its spans with the job it belongs to) -> INFRA FLINKJOB. The app sets the resource
-  # attributes flink.job.name and k8s.cluster.name; the FLINKJOB candidate resolves them to the
-  # job entity, native or OTel.
+  # STAGING ONLY. An OTel-instrumented app that sets flink.job.name and flink.cluster.name -> INFRA FLINKJOB, resolved by the FLINKJOB candidate.
   - name: otelApplicationCallsFlinkJobFromTraces
     version: "1"
     origins:
@@ -13,7 +9,7 @@ relationships:
         anyOf: ["api.traces.otlp"]
       - attribute: flink.job.name
         present: true
-      - attribute: k8s.cluster.name
+      - attribute: flink.cluster.name
         present: true
     relationship:
       expires: PT75M
@@ -28,4 +24,4 @@ relationships:
             - field: jobName
               attribute: flink.job.name
             - field: clusterName
-              attribute: k8s.cluster.name
+              attribute: flink.cluster.name

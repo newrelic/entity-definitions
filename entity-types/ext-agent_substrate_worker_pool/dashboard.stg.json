@@ -1,0 +1,52 @@
+{
+  "name": "Agent Substrate Worker Pool",
+  "description": "Worker pool readiness and worker states for Agent Substrate",
+  "pages": [
+    {
+      "name": "Agent Substrate worker pool",
+      "description": "",
+      "widgets": [
+        {
+          "title": "Ready worker ratio",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "SELECT latest(ate.workerpool.ready_workers) / latest(ate.workerpool.desired_workers) FROM Metric WHERE service.name = 'atecontroller' FACET ate.workerpool.namespace, ate.workerpool.name TIMESERIES"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Workers by state",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "SELECT max(ate.workerpool.workers) FROM Metric WHERE service.name = 'ateapi' FACET ate.workerpool.namespace, ate.workerpool.name, ate.worker.state TIMESERIES"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

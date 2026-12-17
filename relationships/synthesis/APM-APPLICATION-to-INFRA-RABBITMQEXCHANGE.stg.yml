@@ -1,0 +1,69 @@
+# producer -> exchange, per the agent spec (NR APM agent spec, RabbitMQ section).
+# Primary signal: the APM metric. Secondary signal: span attributes (rabbitmq.cluster_metrics.enabled=true).
+# The exchange is found with the RABBITMQEXCHANGE candidate (cluster + vhost + exchange name).
+relationships:
+  # MessageBroker/RabbitMQ/Cluster/{cluster}/VHost/{vhost}/Produce/Exchange/{exchange}
+  # Segments are raw. Only the vhost can contain '/', and the default vhost gives three slashes: VHost///Produce/...
+  - name: apmProducesRabbitmqExchangeMetric
+    version: "1"
+    origins:
+      - APM Metrics
+    conditions:
+      - attribute: metricName
+        regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/.+/Produce/Exchange/[^/]+$'
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQEXCHANGE
+          fields:
+            - field: clusterName
+              attribute: metricName__4
+            - field: vhost
+              capture:
+                attribute: metricName
+                regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/(.+)/Produce/Exchange/[^/]+$'
+            - field: exchangeName
+              capture:
+                attribute: metricName
+                regex: '^MessageBroker/RabbitMQ/Cluster/[^/]+/VHost/.+/Produce/Exchange/([^/]+)$'
+
+  # Produce span to a named exchange. rabbitmq.exchange.name is never sent for the default exchange.
+  - name: spanProducesRabbitmqExchange
+    version: "1"
+    origins:
+      - Distributed Tracing
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Span" ]
+      - attribute: span.kind
+        anyOf: [ "producer" ]
+      - attribute: messaging.system
+        anyOf: [ "rabbitmq" ]
+      - attribute: rabbitmq.cluster.name
+        present: true
+      - attribute: rabbitmq.vhost.name
+        present: true
+      - attribute: rabbitmq.exchange.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: RABBITMQEXCHANGE
+          fields:
+            - field: clusterName
+              attribute: rabbitmq.cluster.name
+            - field: vhost
+              attribute: rabbitmq.vhost.name
+            - field: exchangeName
+              attribute: rabbitmq.exchange.name

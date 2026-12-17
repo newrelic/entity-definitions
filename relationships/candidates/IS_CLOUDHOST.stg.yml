@@ -1,0 +1,34 @@
+# STG-only candidate for IS links between duplicate INFRA-HOST entities that represent the same VM.
+# An agent host (infrastructure agent or OpenTelemetry) looks up the host a cloud integration reports for the same VM,
+# by host id: the EC2 instance id, or the Azure VM id, which Azure auto-discover hosts hold in azure.resourceId.
+# The provider fields are constants the candidate carries (aws, azure): they keep the lookup to cloud hosts, so it
+# never matches agent hosts, which are in IS_AGENTHOST. Links existing entities only (NO_OP on a miss); every account
+# whose integration reports the VM has its own cloud host, and all of them are linked (RELATE_ALL).
+category: IS_CLOUDHOST
+lookups:
+  - entityTypes:
+      - INFRA-HOST
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.host.id"]
+          field: hostId
+        - attributeKeys: ["tags.instrumentation.provider"]
+          field: awsProvider
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
+  - entityTypes:
+      - INFRA-HOST
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.host.id", "tags.azure.resourceId"]
+          field: hostId
+        - attributeKeys: ["tags.instrumentation.provider"]
+          field: azureProvider
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP

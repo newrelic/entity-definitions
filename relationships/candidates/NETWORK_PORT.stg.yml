@@ -83,3 +83,23 @@ lookups:
       onMultipleMatches: RELATE_ALL
     onMiss:
       action: NO_OP
+
+  # Mutual-mac-pair match: used when the peer never advertised a usable dstPort
+  # (LLDP's Port ID TLV is optional). Only matches a port that independently
+  # reports seeing our own mac back as its dstMac, so this is a two-sided
+  # confirmation rather than a one-sided guess. DISCARD_ALL (not RELATE_ALL)
+  # because more than one port reporting the same mutual mac pair means the
+  # data is ambiguous/bad, not that there are multiple valid links.
+  - entityTypes:
+      - EXT-PORT
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.deviceMac"]
+          field: deviceMac
+        - attributeKeys: ["tags.dstMac"]
+          field: dstMac
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP

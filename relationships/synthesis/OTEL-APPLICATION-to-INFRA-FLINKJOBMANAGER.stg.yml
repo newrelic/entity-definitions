@@ -1,0 +1,31 @@
+relationships:
+  # STAGING ONLY. OTel-instrumented Flink JVM -> FLINKJOBMANAGER (the cluster) when spans carry flink.cluster.name but not flink.job.name.
+  - name: otelApplicationCallsFlinkJobManagerFromTraces
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: flink.cluster.name
+        present: true
+      - attribute: flink.job.name
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH

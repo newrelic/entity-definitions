@@ -1,11 +1,40 @@
 relationships:
   # JobManager manages TaskManager
-  # Native (nri-flink, REMOTE_MONITORING=true). The sample's own entity is the target (entityGuid: with
-  # overrideGuidType the entity GUID is the row's entityGuid, account|INFRA|NA|<entityId>).
-  # The source JobManager GUID is rebuilt from its entity key "flink-jobmanager:<host:port>"
-  # (jobmanager.endpoint, added by nri-flink to every remote sample), hashed with FARM_HASH. The JobManager
-  # entityId is FARM_HASH of that key (verified in staging) and its GUID type segment is NA (valueInGuid).
-  # Infra samples carry no entityType attribute, so the rule matches on eventType.
+  - name: oTelFlinkJobManagerManagesTaskManager
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: entity.type
+        anyOf: ["FLINKTASKMANAGER"]
+      - attribute: flink.cluster.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: MANAGES
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: FLINKJOBMANAGER
+          identifier:
+            fragments:
+              - attribute: flink.cluster.name
+            hashAlgorithm: FARM_HASH
+      target:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
+            value: FLINKTASKMANAGER
+
+  # Native (nri-flink, REMOTE_MONITORING=true): both ends are rebuilt with FARM_HASH; infra samples carry no entity.guid.
   - name: nriFlinkJobManagerManagesTaskManager
     version: "1"
     origins:
@@ -26,14 +55,20 @@ relationships:
             value: INFRA
           type:
             value: FLINKJOBMANAGER
-            valueInGuid: NA
           identifier:
             fragments:
               - value: "flink-jobmanager:"
               - attribute: jobmanager.endpoint
             hashAlgorithm: FARM_HASH
       target:
-        extractGuid:
-          attribute: entityGuid
-          entityType:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
             value: FLINKTASKMANAGER
+          identifier:
+            fragments:
+              - attribute: entityKey
+            hashAlgorithm: FARM_HASH

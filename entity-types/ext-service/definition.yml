@@ -374,7 +374,10 @@ synthesis:
         ttl: PT4H
       service.name:
 
-    # telemetry from NR eBPF agent with instrumentation.provider newrelic-ebpf without any trace_role
+    # telemetry from NR eBPF agent with instrumentation.provider newrelic-ebpf without any trace_role (metrics, spans and logs).
+    # No service.name condition: it is already mandatory because it is part of the compositeIdentifier, and consumers
+    # that skip EXT-SERVICE rules with a service.name condition as "too broad" (EIS-109), e.g. the logs pipeline
+    # (log-parser-consumer), would otherwise drop the rule and never synthesize the entity.
   - ruleName: ext_service_composite_ebpf_default
     compositeIdentifier:
         separator: ":"
@@ -388,8 +391,6 @@ synthesis:
       value: newrelic-ebpf
     - attribute: instrumentation.name
       value: nr_ebpf
-    - attribute: service.name
-      present: true
     - attribute: trace_role
       present: false
     tags:

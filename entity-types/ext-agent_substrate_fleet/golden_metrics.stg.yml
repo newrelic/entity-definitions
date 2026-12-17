@@ -1,0 +1,17 @@
+noCapacityAssignments:
+  title: Assignments with no capacity
+  unit: COUNT
+  query:
+    select: count(ate.scheduler.assignment.duration)
+    from: Metric
+    where: service.name = 'ateapi' AND ate.scheduler.outcome = 'no_capacity'
+    facet: k8s.cluster.name, ate.workerpool.namespace
+
+schedulerAssignmentP95:
+  title: Scheduler assignment p95
+  unit: SECONDS
+  query:
+    select: percentile(ate.scheduler.assignment.duration, 95)
+    from: Metric
+    where: service.name = 'ateapi'
+    facet: k8s.cluster.name, ate.workerpool.namespace
