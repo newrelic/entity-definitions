@@ -1,17 +1,18 @@
-# Job summary metrics are reported once per task group (label task_group).
-# average() * uniqueCount(task_group) adds up the task groups without counting every scrape.
+# Job summary metrics are reported once per task group (label task_group), so they are faceted by it.
 runningAllocations:
   title: Running allocations
   unit: COUNT
   query:
-    select: average(nomad_nomad_job_summary_running) * uniqueCount(task_group)
+    select: latest(nomad_nomad_job_summary_running)
     from: Metric
+    facet: task_group
 failedAllocations:
   title: Failed allocations
   unit: COUNT
   query:
-    select: average(nomad_nomad_job_summary_failed) * uniqueCount(task_group)
+    select: latest(nomad_nomad_job_summary_failed)
     from: Metric
+    facet: task_group
 cpuPercentPerAllocation:
   title: CPU usage per allocation (avg %)
   unit: PERCENTAGE
