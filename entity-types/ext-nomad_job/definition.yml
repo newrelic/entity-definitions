@@ -1,0 +1,107 @@
+domain: EXT
+type: NOMAD_JOB
+goldenTags:
+  - nomad.cluster
+  - nomad.namespace
+  - nomad.datacenter
+synthesis:
+  rules:
+    # Job status from the Nomad leader server: nomad_nomad_job_summary_*
+    # The Nomad label "job" becomes "exported_job" after the scrape (honor_labels: false),
+    # because "job" holds the scrape job name. nomad_cluster is a static label from the scrape config.
+    - ruleName: ext_nomad_job_otel_server_summary
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - nomad_cluster
+          - namespace
+          - exported_job
+      encodeIdentifierInGUID: true
+      name: exported_job
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: metricName
+          prefix: nomad_nomad_job_summary_
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: "otelcol/prometheusreceiver"
+        - attribute: exported_job
+          present: true
+        - attribute: namespace
+          present: true
+        - attribute: nomad_cluster
+          present: true
+      tags:
+        nomad_cluster:
+          entityTagName: nomad.cluster
+        namespace:
+          entityTagName: nomad.namespace
+          ttl: P1D
+        task_group:
+          entityTagName: nomad.task_group
+          ttl: P1D
+        datacenter:
+          entityTagName: nomad.datacenter
+          ttl: P1D
+        otel.library.name:
+          entityTagName: instrumentation.name
+
+    # Allocation resource usage from Nomad clients: nomad_client_allocs_*
+    # (telemetry publish_allocation_metrics = true). Same identifier as above, so client
+    # resource usage is attached to the job entity; alloc_id/task/host stay available as facets.
+    - ruleName: ext_nomad_job_otel_client_allocs
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - nomad_cluster
+          - namespace
+          - exported_job
+      encodeIdentifierInGUID: true
+      name: exported_job
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: metricName
+          prefix: nomad_client_allocs_
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: "otelcol/prometheusreceiver"
+        - attribute: exported_job
+          present: true
+        - attribute: namespace
+          present: true
+        - attribute: nomad_cluster
+          present: true
+      tags:
+        nomad_cluster:
+          entityTagName: nomad.cluster
+        namespace:
+          entityTagName: nomad.namespace
+          ttl: P1D
+        task_group:
+          entityTagName: nomad.task_group
+          ttl: P1D
+        task:
+          entityTagName: nomad.task
+          ttl: P1D
+        host:
+          entityTagName: nomad.node
+          ttl: PT4H
+        datacenter:
+          entityTagName: nomad.datacenter
+          ttl: P1D
+        otel.library.name:
+          entityTagName: instrumentation.name
+  tags:
+    telemetry.sdk.name:
+      entityTagName: instrumentation.provider
+configuration:
+  entityExpirationTime: EIGHT_DAYS
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "NewRelic Community"

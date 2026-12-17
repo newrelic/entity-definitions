@@ -1,0 +1,47 @@
+domain: EXT
+type: NOMAD_CLUSTER
+goldenTags:
+  - nomad.cluster
+synthesis:
+  rules:
+    # Nomad server metrics (raft, broker, plan queue, blocked evals, heartbeats, runtime) scraped by the
+    # OTel Collector prometheus receiver. Requires two labels added in the scrape config:
+    # nomad_cluster (static cluster name) and nomad_role = "nomad" for servers (e.g. from __meta_consul_service).
+    # Job-scoped server metrics (label exported_job) belong to EXT-NOMAD_JOB.
+    - ruleName: ext_nomad_cluster_otel_server
+      identifier: nomad_cluster
+      encodeIdentifierInGUID: true
+      name: nomad_cluster
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: "otelcol/prometheusreceiver"
+        - attribute: metricName
+          prefix: nomad_
+        - attribute: nomad_role
+          value: nomad
+        - attribute: nomad_cluster
+          present: true
+        - attribute: exported_job
+          present: false
+      tags:
+        nomad_cluster:
+          entityTagName: nomad.cluster
+        host:
+          entityTagName: nomad.server
+          ttl: PT4H
+        otel.library.name:
+          entityTagName: instrumentation.name
+  tags:
+    telemetry.sdk.name:
+      entityTagName: instrumentation.provider
+configuration:
+  entityExpirationTime: EIGHT_DAYS
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "NewRelic Community"
