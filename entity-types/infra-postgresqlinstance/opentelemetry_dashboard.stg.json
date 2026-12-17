@@ -70,30 +70,49 @@
             "height": 3,
             "width": 4
           },
-          "title": "Databases / Tables",
+          "title": "Databases",
           "rawConfiguration": {
             "nrqlQueries": [
               {
-                "query": "SELECT latest(postgresql.database.count) AS 'Databases', latest(postgresql.table.count) AS 'Tables' FROM Metric WHERE metricName IN ('postgresql.database.count', 'postgresql.table.count')",
+                "query": "SELECT latest(postgresql.database.count) AS 'Databases' FROM Metric WHERE metricName = 'postgresql.database.count'",
                 "accountId": 0}
             ]
           }
         },
         {
           "visualization": {
-            "id": "viz.billboard"
+            "id": "viz.bar"
+          },
+          "layout": {
+            "column": 7,
+            "row": 5,
+            "height": 3,
+            "width": 6
+          },
+          "title": "Tables per Database",
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT latest(postgresql.table.count) AS 'Tables' FROM Metric WHERE metricName = 'postgresql.table.count' FACET db.namespace LIMIT MAX",
+                "accountId": 0}
+            ]
+          }
+        },
+        {
+          "visualization": {
+            "id": "viz.bar"
           },
           "layout": {
             "column": 1,
             "row": 5,
             "height": 3,
-            "width": 4
+            "width": 6
           },
           "title": "Database Size (GB)",
           "rawConfiguration": {
             "nrqlQueries": [
               {
-                "query": "SELECT latest(postgresql.db_size)/1073741824 AS 'DB Size (GB)' FROM Metric WHERE metricName = 'postgresql.db_size' FACET db.namespace LIMIT MAX",
+                "query": "SELECT round(latest(postgresql.db_size)/1073741824, 0.001) AS 'DB Size (GB)' FROM Metric WHERE metricName = 'postgresql.db_size' FACET db.namespace LIMIT MAX",
                 "accountId": 0}
             ]
           }
@@ -523,7 +542,7 @@
           "rawConfiguration": {
             "nrqlQueries": [
               {
-                "query": "SELECT latest(postgresql.table.size)/1073741824 AS 'Size (GB)' FROM Metric WHERE metricName = 'postgresql.table.size' FACET db.collection.name LIMIT MAX",
+                "query": "SELECT round(latest(postgresql.table.size)/1073741824, 0.001) AS 'Size (GB)' FROM Metric WHERE metricName = 'postgresql.table.size' FACET db.collection.name LIMIT MAX",
                 "accountId": 0}
             ]
           }
@@ -542,7 +561,7 @@
           "rawConfiguration": {
             "nrqlQueries": [
               {
-                "query": "SELECT latest(postgresql.index.size)/1073741824 AS 'Size (GB)' FROM Metric WHERE metricName = 'postgresql.index.size' FACET postgresql.index.name LIMIT MAX",
+                "query": "SELECT round(latest(postgresql.index.size)/1073741824, 0.001) AS 'Size (GB)' FROM Metric WHERE metricName = 'postgresql.index.size' FACET postgresql.index.name LIMIT MAX",
                 "accountId": 0}
             ]
           }
