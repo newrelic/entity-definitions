@@ -1,0 +1,28 @@
+relationships:
+  # Owned by: Cloud Monitoring Platform
+  # A service span (for example API Gateway, from X-Ray polling) calls an
+  # Amazon Bedrock AgentCore Gateway. The gateway ID is the first label of the host:
+  # https://<gatewayId>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp
+  - name: extServiceCallsAwsBedrockAgentCoreGateway
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: ["Span"]
+      - attribute: http.url
+        regex: '^https://[^/.]+\.gateway\.bedrock-agentcore\.[^/.]+\.amazonaws\.com(?:[:/?].*)?$'
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: AWSBEDROCKAGENTCOREGATEWAY
+          fields:
+            - field: gatewayId
+              capture:
+                attribute: http.url
+                regex: '^https://([^/.]+)\.gateway\.bedrock-agentcore\.'
