@@ -1,0 +1,30 @@
+relationships:
+  - name: hostHostsNomadJob
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Metric" ]
+      - attribute: instrumentation.provider
+        anyOf: [ "opentelemetry" ]
+      - attribute: entity.type
+        anyOf: [ "NOMAD_JOB" ]
+      - attribute: metricName
+        startsWith: "nomad_client_allocs_"
+      - attribute: host
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: HOSTS
+      source:
+        lookupGuid:
+          candidateCategory: HOST
+          fields:
+            - field: hostName
+              attribute: host
+      target:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
+            attribute: entity.type
