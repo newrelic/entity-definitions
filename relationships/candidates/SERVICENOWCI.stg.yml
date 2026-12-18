@@ -1,0 +1,26 @@
+# STG-only. Lookups for the ServiceNow integration, which relates a ServiceNow incident to the
+# hosts listed as its impacted configuration items.
+#
+# DISCARD_ALL because a hostname or instance id can be shared by more than one host. An
+# ambiguous match creates no relationship, as a missing link is safer than a wrong one.
+#
+# NO_OP on a miss: CREATE_UNINSTRUMENTED would add an entity for every configuration item
+# that has no matching host.
+category: SERVICENOWCI
+lookups:
+  # Server name or fqdn, or the cloud instance id. ANY because a configuration item carries one
+  # or the other, and either identifies the host. The instance id is listed under several keys
+  # because a host reports it differently depending on how it was discovered.
+  - entityTypes:
+      - INFRA-HOST
+    attributes:
+      matchingMode: ANY
+      predicates:
+        - attributeKeys: [ "tags.fullhostname", "tags.hostname" ]
+          field: hostName
+        - attributeKeys: [ "tags.host.id", "tags.aws.ec2InstanceId", "tags.aws.ec2.host.id" ]
+          field: cloudProviderId
+    onMatch:
+      onMultipleMatches: DISCARD_ALL
+    onMiss:
+      action: NO_OP
