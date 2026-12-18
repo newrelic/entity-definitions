@@ -142,6 +142,108 @@ synthesis:
         ttl: P1D
         multiValue: false
 
+    # telemetry from NR eBPF agent client with instrumentation.provider opentelemetry
+    # (older agents, and the release that replaces newrelic-ebpf with opentelemetry).
+  - ruleName: ext_service_otel_ebpf_server
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: instrumentation.provider
+      value: opentelemetry
+    - attribute: instrumentation.name
+      value: nr_ebpf
+    - attribute: service.name
+      present: true
+    - attribute: trace_role
+      value: server
+    tags:
+      k8s.cluster.name:
+        entityTagName: k8s.clusterName
+        ttl: P1D
+      k8s.namespace.name:
+        entityTagName: k8s.namespaceName
+        ttl: P1D
+      deployment.name:
+        ttl: P1D
+      k8s.deployment.name:
+        entityTagName: k8s.deploymentName
+        ttl: P1D
+      telemetry.sdk.language:
+        entityTagName: language
+      local_endpoint:
+        ttl: PT4H
+      host.name:
+        ttl: PT4H
+      service.name:
+
+    # telemetry from NR eBPF agent client with instrumentation.provider opentelemetry
+  - ruleName: ext_service_otel_ebpf_client
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: instrumentation.provider
+      value: opentelemetry
+    - attribute: instrumentation.name
+      value: nr_ebpf
+    - attribute: service.name
+      present: true
+    - attribute: trace_role
+      value: client
+    tags:
+      k8s.cluster.name:
+        entityTagName: k8s.clusterName
+        ttl: P1D
+      k8s.namespace.name:
+        entityTagName: k8s.namespaceName
+        ttl: P1D
+      deployment.name:
+        ttl: P1D
+      k8s.deployment.name:
+        entityTagName: k8s.deploymentName
+        ttl: P1D
+      telemetry.sdk.language:
+        entityTagName: language
+      host.name:
+        ttl: PT4H
+      service.name:
+
+    # NR eBPF agent with instrumentation.provider opentelemetry, no trace_role.
+    # Same identifier as ext_service_service_name_3, so eBPF and OTel SDK data for one
+    # service.name land on one entity. Must precede ext_service_service_name_3, which would
+    # otherwise match first without the eBPF tags. Tags mirror ext_service_composite_ebpf_default.
+  - ruleName: ext_service_otel_ebpf_default
+    identifier: service.name
+    name: service.name
+    encodeIdentifierInGUID: true
+    conditions:
+    - attribute: instrumentation.provider
+      value: opentelemetry
+    - attribute: instrumentation.name
+      value: nr_ebpf
+    - attribute: service.name
+      present: true
+    - attribute: trace_role
+      present: false
+    tags:
+      k8s.cluster.name:
+        entityTagName: k8s.clusterName
+        ttl: P1D
+      k8s.namespace.name:
+        entityTagName: k8s.namespaceName
+        ttl: P1D
+      deployment.name:
+        ttl: P1D
+      k8s.deployment.name:
+        entityTagName: k8s.deploymentName
+        ttl: P1D
+      telemetry.sdk.language:
+        entityTagName: language
+      host.name:
+        ttl: PT4H
+      service.name:
+
     # telemetry from opentelemetry provider
     # make sure to mirror changes in ext_service_service_name_3_otel_collector, see above
   - ruleName: ext_service_service_name_3
@@ -252,67 +354,8 @@ synthesis:
       k8s.deployment.name:
         entityTagName: k8s.deploymentName
         ttl: P1D
-    
-    # telemetry from NR eBPF agent client
-  - ruleName: ext_service_service_name_8
-    identifier: service.name
-    name: service.name
-    encodeIdentifierInGUID: true
-    conditions:
-    - attribute: instrumentation.name
-      value: nr_ebpf
-    - attribute: instrumentation.provider
-      value: opentelemetry
-    - attribute: trace_role
-      value: client
-    - attribute: service.name
-      present: true
-    tags:
-      k8s.cluster.name:
-        entityTagName: k8s.clusterName
-        ttl: P1D
-      k8s.namespace.name:
-        entityTagName: k8s.namespaceName
-        ttl: P1D
-      deployment.name:
-        entityTagName: k8s.deploymentName
-        ttl: P1D
-      telemetry.sdk.language:
-        entityTagName: language
-      host.name:
-      local_addr:
 
-    # telemetry from NR eBPF agent server
-  - ruleName: ext_service_service_name_9
-    identifier: service.name
-    name: service.name
-    encodeIdentifierInGUID: true
-    conditions:
-    - attribute: instrumentation.name
-      value: nr_ebpf
-    - attribute: instrumentation.provider
-      value: opentelemetry
-    - attribute: trace_role
-      value: server
-    - attribute: service.name
-      present: true
-    tags:
-      k8s.cluster.name:
-        entityTagName: k8s.clusterName
-        ttl: P1D
-      k8s.namespace.name:
-        entityTagName: k8s.namespaceName
-        ttl: P1D
-      deployment.name:
-        entityTagName: k8s.deploymentName
-        ttl: P1D
-      telemetry.sdk.language:
-        entityTagName: language
-      host.name:
-      local_addr:
-      local_port:
-
-    # telemetry from NR eBPF agent server with instrumentation.provider newrelic-ebpf
+    # Tags must stay a superset of ext_service_composite_ebpf_client.
   - ruleName: ext_service_composite_ebpf_server
     compositeIdentifier:
         separator: ":"
@@ -349,7 +392,7 @@ synthesis:
       host.name:
         ttl: PT4H
       service.name:
-  
+
     # telemetry from NR eBPF agent client with instrumentation.provider newrelic-ebpf
   - ruleName: ext_service_composite_ebpf_client
     compositeIdentifier:

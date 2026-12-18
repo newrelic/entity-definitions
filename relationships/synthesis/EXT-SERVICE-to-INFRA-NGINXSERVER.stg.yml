@@ -111,3 +111,65 @@ relationships:
           fields:
             - field: serverAddress
               attribute: server.address
+
+  # NR eBPF agent releases that report instrumentation.provider opentelemetry instead of newrelic-ebpf.
+  # Mirrors the two eBPF rules above; instrumentation.name keeps them apart from OTel SDK data.
+  # TBD: TO be confirmed - tags.nginx.upstream.deployment.name exists
+  - name: otelEbpfExtServiceCallsNginxServerByUpstreamLabelStg
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Metric" ]
+      - attribute: instrumentation.provider
+        anyOf: [ "opentelemetry" ]
+      - attribute: instrumentation.name
+        anyOf: [ "nr_ebpf" ]
+      - attribute: entity.type
+        anyOf: [ "SERVICE" ]
+      - attribute: tags.nginx.upstream.deployment.name
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: NGINXSERVER
+          fields:
+            - field: deploymentName
+              attribute: tags.nginx.upstream.deployment.name
+  - name: otelEbpfExtServiceCallsNginxServerByAddressStg
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: instrumentation.name
+        anyOf: ["nr_ebpf"]
+      - attribute: entity.type
+        anyOf: ["SERVICE"]
+      - attribute: tags.nginx.upstream.deployment.name
+        present: false
+      - attribute: server.address
+        present: true
+      - attribute: metricName
+        startsWith: "http.client."
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: NGINXSERVER
+          fields:
+            - field: serverAddress
+              attribute: server.address
