@@ -142,7 +142,7 @@ synthesis:
         ttl: P1D
         multiValue: false
 
-    # telemetry from NR eBPF agent client with instrumentation.provider opentelemetry
+    # telemetry from NR eBPF agent server with instrumentation.provider opentelemetry
     # (older agents, and the release that replaces newrelic-ebpf with opentelemetry).
   - ruleName: ext_service_otel_ebpf_server
     identifier: service.name
@@ -213,6 +213,7 @@ synthesis:
     # Same identifier as ext_service_service_name_3, so eBPF and OTel SDK data for one
     # service.name land on one entity. Must precede ext_service_service_name_3, which would
     # otherwise match first without the eBPF tags. Tags mirror ext_service_composite_ebpf_default.
+    # No service.name condition, for the reason given on ext_service_composite_ebpf_default.
   - ruleName: ext_service_otel_ebpf_default
     identifier: service.name
     name: service.name
@@ -222,8 +223,6 @@ synthesis:
       value: opentelemetry
     - attribute: instrumentation.name
       value: nr_ebpf
-    - attribute: service.name
-      present: true
     - attribute: trace_role
       present: false
     tags:
@@ -355,7 +354,7 @@ synthesis:
         entityTagName: k8s.deploymentName
         ttl: P1D
 
-    # Tags must stay a superset of ext_service_composite_ebpf_client.
+    # telemetry from NR eBPF agent server with instrumentation.provider newrelic-ebpf
   - ruleName: ext_service_composite_ebpf_server
     compositeIdentifier:
         separator: ":"
