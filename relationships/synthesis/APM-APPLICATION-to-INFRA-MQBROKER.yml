@@ -1,3 +1,7 @@
+# Amazon MQ runs only ActiveMQ (reported as JMS) and RabbitMQ, so other vendors never reach these rules.
+# Each relationship has two rules: an Amazon MQ hostname looks up AWSMQBROKER, which creates an
+# uninstrumented MQBROKER on a miss; any other host (e.g. a DNS alias) looks up AWSMQBROKER_APM,
+# which relates only to a broker that carries the host in its endpoint tag.
 relationships:
   - name: apmProducesAwsMqBroker
     version: "1"
@@ -7,7 +11,9 @@ relationships:
       - attribute: eventType
         anyOf: [ "Span" ]
       - attribute: name
-        regex: "MessageBroker/[^/]*/[^/]*/Produce/Named/[^/]*"
+        regex: "MessageBroker/(?:JMS|RabbitMQ|ActiveMQ)/[^/]*/Produce/Named/[^/]*"
+      - attribute: server.address
+        regex: "[^.]+\\.mq\\.[^.]+\\.(?:amazonaws\\.com|on\\.aws)"
     relationship:
       expires: PT75M
       relationshipType: PRODUCES
@@ -19,7 +25,29 @@ relationships:
           candidateCategory: AWSMQBROKER
           fields:
             - field: endpoint
-              attribute: server.address         
+              attribute: server.address
+
+  - name: apmProducesAwsMqBrokerAlias
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Span" ]
+      - attribute: name
+        regex: "MessageBroker/(?:JMS|RabbitMQ|ActiveMQ)/[^/]*/Produce/Named/[^/]*"
+    relationship:
+      expires: PT75M
+      relationshipType: PRODUCES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: AWSMQBROKER_APM
+          fields:
+            - field: endpoint
+              attribute: server.address
 
   - name: apmConsumesAwsMqBroker
     version: "1"
@@ -29,7 +57,9 @@ relationships:
       - attribute: eventType
         anyOf: [ "Span" ]
       - attribute: name
-        regex: "MessageBroker/[^/]*/[^/]*/Consume/Named/[^/]*"
+        regex: "MessageBroker/(?:JMS|RabbitMQ|ActiveMQ)/[^/]*/Consume/Named/[^/]*"
+      - attribute: server.address
+        regex: "[^.]+\\.mq\\.[^.]+\\.(?:amazonaws\\.com|on\\.aws)"
     relationship:
       expires: PT75M
       relationshipType: CONSUMES
@@ -43,6 +73,28 @@ relationships:
             - field: endpoint
               attribute: server.address
 
+  - name: apmConsumesAwsMqBrokerAlias
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Span" ]
+      - attribute: name
+        regex: "MessageBroker/(?:JMS|RabbitMQ|ActiveMQ)/[^/]*/Consume/Named/[^/]*"
+    relationship:
+      expires: PT75M
+      relationshipType: CONSUMES
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: AWSMQBROKER_APM
+          fields:
+            - field: endpoint
+              attribute: server.address
+
   - name: apmCallsAwsMqBroker
     version: "1"
     origins:
@@ -51,7 +103,9 @@ relationships:
       - attribute: eventType
         anyOf: [ "Span" ]
       - attribute: name
-        regex: "OtherTransaction/Message/[^/]*/[^/]*"
+        regex: "OtherTransaction/Message/(?:JMS|RabbitMQ|ActiveMQ)/[^/]*"
+      - attribute: server.address
+        regex: "[^.]+\\.mq\\.[^.]+\\.(?:amazonaws\\.com|on\\.aws)"
     relationship:
       expires: PT75M
       relationshipType: CALLS
@@ -61,6 +115,28 @@ relationships:
       target:
         lookupGuid:
           candidateCategory: AWSMQBROKER
+          fields:
+            - field: endpoint
+              attribute: server.address
+
+  - name: apmCallsAwsMqBrokerAlias
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: eventType
+        anyOf: [ "Span" ]
+      - attribute: name
+        regex: "OtherTransaction/Message/(?:JMS|RabbitMQ|ActiveMQ)/[^/]*"
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: AWSMQBROKER_APM
           fields:
             - field: endpoint
               attribute: server.address
