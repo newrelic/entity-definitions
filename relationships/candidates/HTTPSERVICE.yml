@@ -1,5 +1,21 @@
 category: HTTPSERVICE
 lookups:
+  # NR-650871: an unmonitored HTTP call to an Azure Key Vault (<vault>.vault.azure.net).
+  # trace-analyzer sends azureKeyVaultName (the host's first label) only for Key Vault
+  # hosts, so other candidates skip this lookup. Vault names are globally unique DNS
+  # names, matched against the vault's azure.resourceName tag. A vault that isn't
+  # monitored misses here and falls through to the HTTPSERVICE stub below.
+  - entityTypes:
+    - INFRA-AZUREKEYVAULTVAULT
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.azure.resourceName"]
+          field: azureKeyVaultName
+    onMatch:
+     onMultipleMatches: DISCARD_ALL
+    onMiss:
+      action: NO_OP
   - entityTypes:
     - APM-APPLICATION
     - EXT-SERVICE
