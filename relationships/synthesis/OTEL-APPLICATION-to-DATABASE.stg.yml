@@ -1,0 +1,67 @@
+relationships:
+  # STAGING ONLY. DRAFT.
+  # Address-only FALLBACK for OpenTelemetry-instrumented applications whose database
+  # spans carry the database host but no port (newrelic.source = api.traces.otlp).
+  # Examples: .NET Npgsql / MySqlConnector (net.peer.name, port only inside
+  # db.connection_string) and .NET SqlClient on the default port 1433 (server.address,
+  # server.port omitted per the OTel semantic conventions).
+  #
+  # The target is the DATABASE candidate, matched on the tags.endpoint tag of the
+  # database entity. That candidate uses onMultipleMatches: RELATE_ALL, so when several
+  # same-engine instances share one address (for example ports 5432/5433/5434 on one
+  # host) the application is related to ALL of them. Every rule here therefore requires
+  # that NO port is present, so it never fires alongside the host+port rules in
+  # OTEL-APPLICATION-to-INFRA-<DB>.stg.yml, which take precedence whenever a port exists.
+  - name: otelApplicationCallsDatabaseByAddressNetPeer
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["postgresql", "mysql", "mssql"]
+      - attribute: net.peer.name
+        present: true
+      - attribute: net.peer.port
+        present: false
+      - attribute: server.port
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: DATABASE
+          fields:
+            - field: endpoint
+              attribute: net.peer.name
+
+  - name: otelApplicationCallsDatabaseByAddressSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system.name
+        anyOf: ["postgresql", "mysql", "microsoft.sql_server"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: false
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: DATABASE
+          fields:
+            - field: endpoint
+              attribute: server.address
