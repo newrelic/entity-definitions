@@ -1,6 +1,7 @@
 relationships:
   # STAGING OVERRIDE of OTEL-APPLICATION-to-INFRA-MSSQLINSTANCE.yml. The first rule below is the
-  # unchanged production rule; the other two are the additions being tested in staging.
+  # production rule plus the instrumentation.provider=opentelemetry condition; the other two are
+  # the additions being tested in staging.
   - name: apmApplicationCallsMssqlDbFromMetrics
     version: "1"
     origins:
@@ -8,6 +9,8 @@ relationships:
     conditions:
       - attribute: newrelic.source
         anyOf: ["api.traces.otlp"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
       - attribute: db.system
         anyOf: ["mssql"]
       - attribute: server.address
