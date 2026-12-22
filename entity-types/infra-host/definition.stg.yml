@@ -532,6 +532,47 @@ synthesis:
         instrumentation.provider:
         process.atp.enabled:
 
+    # opentelemetry host data from the windowsperfcountersreceiver.
+    # Metric names are chosen by the customer (not `system.`), so match on the marker attribute
+    # `receiver.type: windows_perf_counters` that the NRDOT/OTel install flow adds to the collector config.
+    - ruleName: infra_host_host_id_11
+      identifier: host.id
+      name: host.name
+      legacyFeatures:
+        overrideGuidType: true
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: newrelic.source
+          value: 'api.metrics.otlp'
+        - attribute: receiver.type
+          value: windows_perf_counters
+        # if service.name is present, it's a service, not a host
+        - attribute: service.name
+          present: false
+        # if container.id is present, it's a container, not a host
+        - attribute: container.id
+          present: false
+      tags:
+        cloud.provider:
+        cloud.account.id:
+        cloud.region:
+        cloud.availability_zone:
+        cloud.platform:
+        host.id:
+        host.name:
+        host.type:
+        host.arch:
+        host.image.name:
+        host.image.id:
+        host.image.version:
+        instrumentation.provider:
+        process.atp.enabled:
+      prefixedTags:
+        tags.:
+          ttl: P1D
+
     # OTEL Object Receiver
     - ruleName: infra_host_otel_object_receiver
       compositeIdentifier:
