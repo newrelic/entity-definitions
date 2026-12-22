@@ -26,6 +26,62 @@ relationships:
               attribute: server.address
             - field: serverPort
               attribute: server.port
+  # Stable semantic conventions (Node.js reports db.system.name=oracle.db).
+  - name: otelApplicationCallsOracleDbFromTracesSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system.name
+        anyOf: ["oracle", "oracle.db"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: ORACLEDBINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+  # Oldest semantic conventions: db.system + net.peer.name + net.peer.port.
+  - name: otelApplicationCallsOracleDbFromTracesNetPeer
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["oracle"]
+      - attribute: net.peer.name
+        present: true
+      - attribute: net.peer.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: ORACLEDBINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: net.peer.name
+            - field: serverPort
+              attribute: net.peer.port
   - name: OtelOracledbCallsNrdotInfra
     version: "1"
     origins:

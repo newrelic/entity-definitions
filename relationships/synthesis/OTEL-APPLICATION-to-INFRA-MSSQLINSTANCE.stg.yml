@@ -1,0 +1,89 @@
+relationships:
+  # STAGING OVERRIDE of OTEL-APPLICATION-to-INFRA-MSSQLINSTANCE.yml. The first rule below is the
+  # unchanged production rule; the other two are the additions being tested in staging.
+  - name: apmApplicationCallsMssqlDbFromMetrics
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["mssql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: MSSQLINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+
+  # Stable semantic conventions: db.system.name is "microsoft.sql_server" for Node.js and .NET
+  # (SqlClient), and "mssql" for PHP.
+  - name: otelApplicationCallsMssqlInstanceFromTracesSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system.name
+        anyOf: ["mssql", "microsoft.sql_server"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: MSSQLINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+
+  # Oldest semantic conventions (Python): db.system + net.peer.name + net.peer.port.
+  - name: otelApplicationCallsMssqlInstanceFromTracesNetPeer
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["mssql"]
+      - attribute: net.peer.name
+        present: true
+      - attribute: net.peer.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: MSSQLINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: net.peer.name
+            - field: serverPort
+              attribute: net.peer.port

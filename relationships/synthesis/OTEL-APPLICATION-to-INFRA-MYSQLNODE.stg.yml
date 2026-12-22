@@ -63,3 +63,32 @@ relationships:
               attribute: server.address
             - field: serverPort
               attribute: server.port
+
+  # Oldest semantic conventions (Python, Ruby): db.system + net.peer.name + net.peer.port.
+  - name: otelApplicationCallsMysqlNodeFromTracesNetPeer
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["mysql"]
+      - attribute: net.peer.name
+        present: true
+      - attribute: net.peer.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: MYSQLNODE
+          fields:
+            - field: serverAddress
+              attribute: net.peer.name
+            - field: serverPort
+              attribute: net.peer.port

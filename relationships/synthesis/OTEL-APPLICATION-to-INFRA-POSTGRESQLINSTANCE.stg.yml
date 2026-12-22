@@ -1,0 +1,96 @@
+relationships:
+  # STAGING ONLY.
+  # OpenTelemetry-instrumented application -> INFRA POSTGRESQLINSTANCE, from OTLP distributed-
+  # tracing spans (newrelic.source = api.traces.otlp). Resolved by database host + port via the
+  # POSTGRESQLINSTANCE candidate (tags.server.address + tags.server.port). Mirrors
+  # OTEL-APPLICATION-to-INFRA-MYSQLNODE.stg.yml and OTEL-APPLICATION-to-INFRA-MSSQLINSTANCE.yml.
+  #
+  # Conditions inside one rule are AND-ed, so one rule per span attribute spelling:
+  #   1. stable semantic conventions:  db.system.name + server.address + server.port  (Node.js, PHP)
+  #   2. older semantic conventions:   db.system      + server.address + server.port  (Java agent)
+  #   3. oldest semantic conventions:  db.system      + net.peer.name  + net.peer.port (Python, Ruby)
+  # The port is required in every variant so that several PostgreSQL instances on one host
+  # (different ports) are not all related to the same application.
+  - name: otelApplicationCallsPostgresInstanceFromTracesSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system.name
+        anyOf: ["postgresql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: POSTGRESQLINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+
+  - name: otelApplicationCallsPostgresInstanceFromTraces
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["postgresql"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: POSTGRESQLINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+
+  - name: otelApplicationCallsPostgresInstanceFromTracesNetPeer
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: db.system
+        anyOf: ["postgresql"]
+      - attribute: net.peer.name
+        present: true
+      - attribute: net.peer.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: POSTGRESQLINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: net.peer.name
+            - field: serverPort
+              attribute: net.peer.port
