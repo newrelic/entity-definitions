@@ -3,8 +3,9 @@ relationships:
   # Address-only FALLBACK for OpenTelemetry-instrumented applications whose database
   # spans carry the database host but no port (newrelic.source = api.traces.otlp).
   # Examples: .NET Npgsql / MySqlConnector (net.peer.name, port only inside
-  # db.connection_string) and .NET SqlClient on the default port 1433 (server.address,
-  # server.port omitted per the OTel semantic conventions).
+  # db.connection_string), .NET SqlClient on the default port 1433 and python-oracledb
+  # >= 26.1 with its OpenTelemetry plugin on 1521 (server.address, server.port omitted
+  # per the OTel semantic conventions).
   #
   # The target is the DATABASE candidate, matched on the tags.endpoint tag of the
   # database entity. That candidate uses onMultipleMatches: RELATE_ALL, so when several
@@ -48,7 +49,7 @@ relationships:
       - attribute: newrelic.source
         anyOf: ["api.traces.otlp"]
       - attribute: db.system.name
-        anyOf: ["postgresql", "mysql", "microsoft.sql_server"]
+        anyOf: ["postgresql", "mysql", "microsoft.sql_server", "oracle", "oracle.db"]
       - attribute: server.address
         present: true
       - attribute: server.port
