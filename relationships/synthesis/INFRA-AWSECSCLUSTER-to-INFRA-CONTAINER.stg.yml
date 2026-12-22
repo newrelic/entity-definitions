@@ -1,0 +1,29 @@
+relationships:
+  # nri-ecs: the ECS cluster contains the containers that nri-docker reports for it.
+  # There are no ECS task entities for nri-ecs, so this link goes from the cluster straight to the container.
+  - name: awsEcsClusterContainsContainerNriEcs
+    version: "1"
+    origins:
+      - OnHost Integration
+      - Infrastructure Agent
+    conditions:
+      - attribute: eventType
+        anyOf: ["ContainerSample"]
+      - attribute: ecsClusterName
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        lookupGuid:
+          candidateCategory: AWSECSCLUSTERBYNAME
+          fields:
+            - field: awsEcsClusterName
+              attribute: ecsClusterName
+            - field: accountId
+              attribute: accountId
+      target:
+        extractGuid:
+          attribute: entityGuid
+          entityType:
+            value: CONTAINER
