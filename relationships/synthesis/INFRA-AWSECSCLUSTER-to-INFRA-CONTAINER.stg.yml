@@ -1,6 +1,7 @@
 relationships:
-  # nri-ecs: the ECS cluster contains the containers that nri-docker reports for it.
-  # There are no ECS task entities for nri-ecs, so this link goes from the cluster straight to the container.
+  # nri-ecs has no ECS task entities, so the cluster links straight to the containers nri-docker reports.
+  # The cluster GUID is built from the cluster ARN (the entity key) in the data point's account, so a same-named
+  # cluster in another account cannot match.
   - name: awsEcsClusterContainsContainerNriEcs
     version: "1"
     origins:
@@ -9,19 +10,24 @@ relationships:
     conditions:
       - attribute: eventType
         anyOf: ["ContainerSample"]
-      - attribute: ecsClusterName
+      - attribute: ecsClusterArn
         present: true
     relationship:
       expires: PT75M
       relationshipType: CONTAINS
       source:
-        lookupGuid:
-          candidateCategory: AWSECSCLUSTERBYNAME
-          fields:
-            - field: awsEcsClusterName
-              attribute: ecsClusterName
-            - field: accountId
-              attribute: accountId
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: AWSECSCLUSTER
+            valueInGuid: NA
+          identifier:
+            fragments:
+              - attribute: ecsClusterArn
+            hashAlgorithm: FARM_HASH
       target:
         extractGuid:
           attribute: entityGuid
