@@ -1,0 +1,58 @@
+relationships:
+  - name: awsEcsClusterContainsEcsTaskByName
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: cloud.platform
+        anyOf: ["aws_ecs"]
+      - attribute: entity.type
+        anyOf: ["AWSECSTASK"]
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        lookupGuid:
+          candidateCategory: AWSECSCLUSTER
+          fields:
+            - field: awsEcsClusterName
+              attribute: aws.clusterName
+      target:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
+            value: AWSECSTASK
+
+  # Same relationship for data points that carry `aws.ecs.cluster.name` (what the awsecscontainermetrics receiver sends).
+  # The rule above is left as it is so any data point that carries `aws.clusterName` keeps working.
+  - name: awsEcsClusterContainsEcsTaskByEcsClusterName
+    version: "1"
+    origins:
+      - OpenTelemetry
+    conditions:
+      - attribute: eventType
+        anyOf: ["Metric"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: cloud.platform
+        anyOf: ["aws_ecs"]
+      - attribute: entity.type
+        anyOf: ["AWSECSTASK"]
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        lookupGuid:
+          candidateCategory: AWSECSCLUSTER
+          fields:
+            - field: awsEcsClusterName
+              attribute: aws.ecs.cluster.name
+      target:
+        extractGuid:
+          attribute: entity.guid
+          entityType:
+            value: AWSECSTASK

@@ -1,0 +1,35 @@
+relationships:
+  # nri-ecs has no ECS task entities, so the cluster links straight to the containers nri-docker reports.
+  # The cluster GUID is built from the cluster ARN (the entity key) in the data point's account, so a same-named
+  # cluster in another account cannot match.
+  - name: awsEcsClusterContainsContainerNriEcs
+    version: "1"
+    origins:
+      - OnHost Integration
+      - Infrastructure Agent
+    conditions:
+      - attribute: eventType
+        anyOf: ["ContainerSample"]
+      - attribute: ecsClusterArn
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CONTAINS
+      source:
+        buildGuid:
+          account:
+            attribute: accountId
+          domain:
+            value: INFRA
+          type:
+            value: AWSECSCLUSTER
+            valueInGuid: NA
+          identifier:
+            fragments:
+              - attribute: ecsClusterArn
+            hashAlgorithm: FARM_HASH
+      target:
+        extractGuid:
+          attribute: entityGuid
+          entityType:
+            value: CONTAINER
