@@ -6,8 +6,41 @@ relationships:
     conditions:
       - attribute: newrelic.source
         anyOf: ["api.traces.otlp"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
       - attribute: db.system
         anyOf: ["oracle"]
+      - attribute: server.address
+        present: true
+      - attribute: server.port
+        present: true
+    relationship:
+      expires: PT75M
+      relationshipType: CALLS
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: ORACLEDBINSTANCE
+          fields:
+            - field: serverAddress
+              attribute: server.address
+            - field: serverPort
+              attribute: server.port
+  # Stable semantic conventions: db.system.name + server.address + server.port.
+  # db.system.name is "oracle.db" (Node.js, python-oracledb plugin) or "oracle"; both are accepted.
+  - name: otelApplicationCallsOracleDbFromTracesSemconv
+    version: "1"
+    origins:
+      - Distributed Tracing
+    conditions:
+      - attribute: newrelic.source
+        anyOf: ["api.traces.otlp"]
+      - attribute: instrumentation.provider
+        anyOf: ["opentelemetry"]
+      - attribute: db.system.name
+        anyOf: ["oracle", "oracle.db"]
       - attribute: server.address
         present: true
       - attribute: server.port
