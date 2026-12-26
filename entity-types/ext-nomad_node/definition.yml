@@ -1,0 +1,58 @@
+domain: EXT
+type: NOMAD_NODE
+goldenTags:
+  - nomad.cluster
+  - nomad.datacenter
+  - nomad.node_pool
+  - nomad.node_class
+synthesis:
+  rules:
+    # Nomad client node metrics (telemetry publish_node_metrics = true):
+    # nomad_client_allocated_*, nomad_client_unallocated_*, nomad_client_host_*, nomad_client_allocations_*, ...
+    # Allocation metrics (label alloc_id) belong to EXT-NOMAD_JOB.
+    - ruleName: ext_nomad_node_otel_client
+      identifier: node_id
+      encodeIdentifierInGUID: true
+      name: host
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: "otelcol/prometheusreceiver"
+        - attribute: metricName
+          prefix: nomad_client_
+        - attribute: node_id
+          present: true
+        - attribute: alloc_id
+          present: false
+      tags:
+        nomad_cluster:
+          entityTagName: nomad.cluster
+        datacenter:
+          entityTagName: nomad.datacenter
+        node_pool:
+          entityTagName: nomad.node_pool
+        node_class:
+          entityTagName: nomad.node_class
+        node_status:
+          entityTagName: nomad.node_status
+          ttl: PT1H
+        node_scheduling_eligibility:
+          entityTagName: nomad.node_eligibility
+          ttl: PT1H
+        host:
+          entityTagName: hostname
+        otel.library.name:
+          entityTagName: instrumentation.name
+  tags:
+    telemetry.sdk.name:
+      entityTagName: instrumentation.provider
+configuration:
+  entityExpirationTime: DAILY
+  alertable: true
+
+ownership:
+  primaryOwner:
+    teamName: "NewRelic Community"
