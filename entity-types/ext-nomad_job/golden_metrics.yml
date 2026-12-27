@@ -1,0 +1,35 @@
+# Job summary metrics are reported once per task group (label task_group), so they are faceted by it.
+runningAllocations:
+  title: Running allocations
+  unit: COUNT
+  query:
+    select: latest(nomad_nomad_job_summary_running)
+    from: Metric
+    facet: task_group
+failedAllocations:
+  title: Failed allocations
+  unit: COUNT
+  query:
+    select: latest(nomad_nomad_job_summary_failed)
+    from: Metric
+    facet: task_group
+cpuPercentPerAllocation:
+  title: CPU usage per allocation (avg %)
+  unit: PERCENTAGE
+  query:
+    select: average(nomad_client_allocs_cpu_total_percent)
+    from: Metric
+# RSS is measured by every task driver (raw_exec/exec on Linux and Windows, docker with cgroup v1/v2
+# and on Windows). memory_usage is not reported by raw_exec, so it is not used here.
+memoryPerAllocation:
+  title: Memory RSS per allocation (avg)
+  unit: BYTES
+  query:
+    select: average(nomad_client_allocs_memory_rss)
+    from: Metric
+memoryOfAllocatedPercent:
+  title: Memory RSS of allocated memory (%)
+  unit: PERCENTAGE
+  query:
+    select: 100 * sum(nomad_client_allocs_memory_rss) / sum(nomad_client_allocs_memory_allocated)
+    from: Metric
