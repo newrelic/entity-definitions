@@ -27,6 +27,8 @@ synthesis:
           present: true
         - attribute: alloc_id
           present: false
+        - attribute: host
+          present: true
       tags:
         nomad_cluster:
           entityTagName: nomad.cluster
@@ -44,6 +46,44 @@ synthesis:
           ttl: PT4H
         host:
           entityTagName: hostname
+        otel.library.name:
+          entityTagName: instrumentation.name
+    # Same as above when Nomad runs with telemetry disable_hostname = true (no "host" label):
+    # the node ID is used as name, and there is no host relationship.
+    - ruleName: ext_nomad_node_otel_client_no_hostname
+      identifier: node_id
+      encodeIdentifierInGUID: true
+      name: node_id
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: instrumentation.provider
+          value: opentelemetry
+        - attribute: otel.library.name
+          value: "otelcol/prometheusreceiver"
+        - attribute: metricName
+          prefix: nomad_client_
+        - attribute: node_id
+          present: true
+        - attribute: alloc_id
+          present: false
+        - attribute: host
+          present: false
+      tags:
+        nomad_cluster:
+          entityTagName: nomad.cluster
+        datacenter:
+          entityTagName: nomad.datacenter
+        node_pool:
+          entityTagName: nomad.node_pool
+        node_class:
+          entityTagName: nomad.node_class
+        node_status:
+          entityTagName: nomad.node_status
+          ttl: PT4H
+        node_scheduling_eligibility:
+          entityTagName: nomad.node_eligibility
+          ttl: PT4H
         otel.library.name:
           entityTagName: instrumentation.name
   tags:
