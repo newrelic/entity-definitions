@@ -1,0 +1,19 @@
+# STG-only candidate: find a host by its host.id tag, for the otelServiceHost rules in
+# INFRA-HOST-to-EXT-SERVICE.stg.yml. Same lookup as the hostId lookup in HOST.yml, but
+# onMiss is NO_OP: a service whose host.id matches no host gets no edge instead of an
+# UNINSTRUMENTED placeholder host (NR-667700). It's its own category because the matcher
+# suppresses CREATE_UNINSTRUMENTED for every rule in a category that has a NO_OP rule
+# (see HOST_WITHOUT_UNINSTRUMENTED.yml).
+category: HOST_BY_ID_WITHOUT_UNINSTRUMENTED
+lookups:
+  - entityTypes:
+    - INFRA-HOST
+    attributes:
+      matchingMode: ANY
+      predicates:
+        - attributeKeys: ["tags.host.id"]
+          field: hostId
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
