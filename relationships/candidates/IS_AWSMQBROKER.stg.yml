@@ -1,0 +1,21 @@
+# STG-only candidate for IS links between an Amazon MQ broker and the RabbitMQ node an on-host integration reports
+# for it. A RabbitMQ node looks up the cloud broker by the broker ID AWS generates (b-<uuid>), which the agent reads
+# from the broker's endpoint host. The deployment mode is a constant the candidate carries (SINGLE_INSTANCE): a
+# cluster broker is three nodes behind one endpoint, so none of them is the broker. Links existing entities only
+# (NO_OP on a miss); every account whose integration reports the broker has its own entity, and all of them are
+# linked (RELATE_ALL). Kept apart from IS_RABBITMQNODE so a lookup never matches the entity's own side.
+category: IS_AWSMQBROKER
+lookups:
+  - entityTypes:
+      - INFRA-AWSMQBROKER
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.aws.mq.brokerId"]
+          field: brokerId
+        - attributeKeys: ["tags.aws.mq.deploymentMode"]
+          field: deploymentMode
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
