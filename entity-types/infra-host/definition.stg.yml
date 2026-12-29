@@ -75,6 +75,9 @@ synthesis:
           present: true
         - attribute: host.id
           present: true
+        # if service.name is present, it's a service, not a host
+        - attribute: service.name
+          present: false
       tags:
         # Host attributes
         host.name:
@@ -116,6 +119,9 @@ synthesis:
           value: ec2
         - attribute: host.name
           present: true
+        # if service.name is present, it's a service, not a host
+        - attribute: service.name
+          present: false
       tags:
         # Host attributes
         host.name:
@@ -525,6 +531,26 @@ synthesis:
         host.name:
         instrumentation.provider:
         process.atp.enabled:
+
+    # OTEL Object Receiver
+    - ruleName: infra_host_otel_object_receiver
+      compositeIdentifier:
+        separator: ":"
+        attributes:
+          - k8s.cluster.name
+          - k8s.object.name
+      encodeIdentifierInGUID: true
+      name: k8s.object.name
+      conditions:
+        - attribute: otel.library.name
+          value: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/k8sobjectsreceiver
+        - attribute: k8s.resource.name
+          value: nodes
+        # identifier attributes
+        - attribute: k8s.object.name
+          present: true
+        - attribute: k8s.cluster.name
+          present: true
 
     # Infrastructure event data via opentelemetry
     - ruleName: infra_host_composite
