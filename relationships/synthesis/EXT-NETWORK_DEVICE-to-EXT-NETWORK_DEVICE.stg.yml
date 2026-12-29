@@ -27,3 +27,36 @@ relationships:
       target:
         extractGuid:
           attribute: entity.guid
+
+  # For a device whose end of the link has no port of its own and whose
+  # neighbour's port is unknown (no dstPort): connects the device to the
+  # neighbour device by its mac. When dstPort is present the
+  # extDeviceConnectsToPortBy* rules connect to the neighbour's port instead.
+  - name: extDeviceConnectsToDeviceByMac
+    version: "1"
+    origins: [Network Monitoring]
+    conditions:
+      - attribute: eventType
+        anyOf: ["NetworkTopology"]
+      - attribute: networkEntityType
+        anyOf: ["SWITCH", "ROUTER", "ACCESS_POINT", "NETWORK_DEVICE", "SD_WAN"]
+      - attribute: deviceName
+        present: true
+      - attribute: identifier
+        present: true
+      - attribute: dstMac
+        present: true
+      - attribute: dstPort
+        present: false
+    relationship:
+      expires: PT13H
+      relationshipType: CONNECTS_TO
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: NETWORK_DEVICE
+          fields:
+            - field: mac
+              attribute: dstMac

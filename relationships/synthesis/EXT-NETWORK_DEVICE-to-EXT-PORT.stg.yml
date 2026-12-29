@@ -25,3 +25,70 @@ relationships:
       target:
         extractGuid:
           attribute: entity.guid
+
+  # For a device whose end of the link has no port of its own (e.g. an access
+  # point without LLDP port info): connects the device itself to the
+  # neighbour's port when the neighbour's port (dstPort) is known. Without
+  # dstPort, extDeviceConnectsToDeviceByMac connects to the neighbour device
+  # instead.
+  - name: extDeviceConnectsToPortByMac
+    version: "1"
+    origins: [Network Monitoring]
+    conditions:
+      - attribute: eventType
+        anyOf: ["NetworkTopology"]
+      - attribute: networkEntityType
+        anyOf: ["SWITCH", "ROUTER", "ACCESS_POINT", "NETWORK_DEVICE", "SD_WAN"]
+      - attribute: deviceName
+        present: true
+      - attribute: identifier
+        present: true
+      - attribute: dstMac
+        present: true
+      - attribute: dstPort
+        present: true
+    relationship:
+      expires: PT13H
+      relationshipType: CONNECTS_TO
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: NETWORK_PORT
+          fields:
+            - field: deviceMac
+              attribute: dstMac
+            - field: port
+              attribute: dstPort
+
+  - name: extDeviceConnectsToPortByMacAndRawPortId
+    version: "1"
+    origins: [Network Monitoring]
+    conditions:
+      - attribute: eventType
+        anyOf: ["NetworkTopology"]
+      - attribute: networkEntityType
+        anyOf: ["SWITCH", "ROUTER", "ACCESS_POINT", "NETWORK_DEVICE", "SD_WAN"]
+      - attribute: deviceName
+        present: true
+      - attribute: identifier
+        present: true
+      - attribute: dstMac
+        present: true
+      - attribute: dstPort
+        present: true
+    relationship:
+      expires: PT13H
+      relationshipType: CONNECTS_TO
+      source:
+        extractGuid:
+          attribute: entity.guid
+      target:
+        lookupGuid:
+          candidateCategory: NETWORK_PORT
+          fields:
+            - field: deviceMac
+              attribute: dstMac
+            - field: portId
+              attribute: dstPort
