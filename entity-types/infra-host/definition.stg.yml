@@ -518,6 +518,38 @@ synthesis:
           ttl: P1D
         process.atp.enabled:
 
+    # cgroup metrics from the New Relic eBPF agent; container/pod rows also carry container.id,
+    # so unlike the rules above this one does not exclude it
+    - ruleName: infra_host_ebpf_cgroup
+      identifier: host.id
+      name: host.name
+      legacyFeatures:
+        overrideGuidType: true
+      encodeIdentifierInGUID: true
+      conditions:
+        - attribute: eventType
+          value: Metric
+        - attribute: metricName
+          prefix: cgroup.
+        - attribute: newrelic.source
+          value: 'api.metrics.otlp'
+        # resource attribute; OTLP ingest maps the scope name to otel.library.name, not this
+        - attribute: instrumentation.name
+          value: nr_ebpf_infra
+        - attribute: host.name
+          present: true
+      tags:
+        host.id:
+        host.name:
+        instrumentation.provider:
+        k8s.cluster.name:
+          ttl: P1D
+        k8s.namespace.name:
+          ttl: P1D
+      prefixedTags:
+        tags.:
+          ttl: P1D
+
     # opentelemetry host data from New Relic sap solutions
     - ruleName: infra_host_host_id_10
       identifier: host.id
