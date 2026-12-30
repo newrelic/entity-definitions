@@ -1,0 +1,18 @@
+# STG-only candidate for IS links between a GKE node and the host an agent reports for the same node.
+# An agent host (infrastructure agent or OpenTelemetry) looks up the GKE node the GCP integration reports, by node
+# name: GKE generates it (cluster, pool, a random pool hash and a random suffix), users can't set it, and every agent
+# reports it as its hostname. Links existing entities only (NO_OP on a miss); every account whose integration covers
+# the cluster has its own GKE node entity, and all of them are linked (RELATE_ALL).
+category: IS_GCPKUBERNETESNODE
+lookups:
+  - entityTypes:
+      - INFRA-GCPKUBERNETESNODE
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.gcp.nodeName"]
+          field: nodeName
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP

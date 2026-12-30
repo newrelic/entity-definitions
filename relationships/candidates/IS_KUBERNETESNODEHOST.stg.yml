@@ -1,0 +1,34 @@
+# STG-only candidate for IS links between a GKE node and the host an agent reports for the same node.
+# A GKE node (GCP integration) looks up the agent host of the same node, by node name: the infrastructure agent
+# reports it as hostname, OpenTelemetry as host.name (hostmetrics) or k8s.nodeName (kubeletstats).
+# The agent fields are constants the candidate carries (infrastructure, opentelemetry): they keep the lookup to agent
+# hosts, so it never matches the GCE cloud host of the same VM. Links existing entities only (NO_OP on a miss); every
+# agent reporting the node has its own host, and all of them are linked (RELATE_ALL).
+category: IS_KUBERNETESNODEHOST
+lookups:
+  - entityTypes:
+      - INFRA-HOST
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.hostname"]
+          field: nodeName
+        - attributeKeys: ["tags.agentName"]
+          field: agentName
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
+  - entityTypes:
+      - INFRA-HOST
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.host.name", "tags.k8s.nodeName"]
+          field: nodeName
+        - attributeKeys: ["tags.instrumentation.provider"]
+          field: agentProvider
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
