@@ -1,0 +1,24 @@
+# STG-only candidate for IS links between a GKE container and the container entity a Kubernetes agent reports for it.
+# A GKE container (GCP integration) looks up the agent container (infrastructure agent or OpenTelemetry) by cluster id,
+# namespace, pod and container. The agents report the cluster id as cloud.resource_id. Links existing entities only
+# (NO_OP on a miss); the infrastructure agent and OpenTelemetry each have their own container entity, and both are
+# linked (RELATE_ALL).
+category: IS_KUBERNETESCONTAINER
+lookups:
+  - entityTypes:
+      - INFRA-CONTAINER
+    attributes:
+      matchingMode: ALL
+      predicates:
+        - attributeKeys: ["tags.cloud.resource_id"]
+          field: clusterId
+        - attributeKeys: ["tags.k8s.namespaceName"]
+          field: namespaceName
+        - attributeKeys: ["tags.k8s.podName"]
+          field: podName
+        - attributeKeys: ["tags.k8s.containerName"]
+          field: containerName
+    onMatch:
+      onMultipleMatches: RELATE_ALL
+    onMiss:
+      action: NO_OP
